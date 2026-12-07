@@ -65,7 +65,6 @@ rows.forEach(r=>{const row=document.createElement('div');row.className='kr';
   r.forEach(o=>{const k=document.createElement('div');k.className='k '+o.x;k.dataset.c=o.c;k.dataset.k=o.k;k.style.setProperty('--w',o.w);k.style.gridColumn='span '+Math.round(o.w*4);
     const cap=document.createElement('div');cap.className='cap';cap.textContent=o.l;k.appendChild(cap);row.appendChild(k);keys[o.c]=k});
   kbEl.appendChild(row)});
-kbEl.insertAdjacentHTML('beforeend','<i class="cw f"></i><i class="cw l"></i><i class="cw r"></i><i class="cw s"></i>');   /* case walls + shadow, styled in style.css */
 const press=(c,on)=>{const k=keys[c];if(k)k.classList.toggle('dn',on)};
 let txt='';
 const type=k=>{if(k==='Backspace')txt=txt.slice(0,-1);else if(k==='Enter'){if(txt.trim()){if(dispatchEvent(new CustomEvent('kbsubmit',{detail:txt.trim(),cancelable:true})))txt=''}else txt=''}else if(k.length===1&&txt.length<80)txt+=k;else return;out.textContent=txt.slice(-60)};

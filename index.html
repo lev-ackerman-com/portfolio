@@ -9,10 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..700&family=Instrument+Sans:wght@400;500;700&family=Mozilla+Headline:wght@200..700&display=swap" rel="stylesheet">
 <script>/* motion gate: scroll animations only where supported and not reduced */
 if(CSS.supports('animation-timeline:view()')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.dataset.live=''</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas><div id="glow" aria-hidden="true"></div><div id="bar"></div>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="fluid" aria-hidden="true"></canvas><div id="glow" aria-hidden="true"></div><div id="bar"></div>
 <div class="srf-curtain" id="curtain" data-curtain="" aria-hidden="true">
   <div class="srf-curtain-panels"><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span><span class="srf-curtain-panel"></span></div>
   <div class="srf-curtain-core">
@@ -172,7 +173,9 @@ if(CSS.supports('animation-timeline:view()')&&!matchMedia('(prefers-reduced-moti
 </footer>
 <script src="anime.min.js"></script>
 <script src="script.js"></script>
+<script src="fluid.js"></script>
 <script type="module" src="work-book.js"></script>
 <script type="module" src="play-wall.js"></script>
+<script type="module" src="keyboard3d.js"></script>
 </body>
 </html>
