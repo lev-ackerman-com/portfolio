@@ -450,8 +450,8 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 .bookcap .l a{position:relative;font-size:.9rem;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
 .bookcap .l a:hover{color:var(--acc)}
 .bestside{display:none}
-.has-book .bestside{display:grid;position:absolute;z-index:3;left:calc(50% + 2.5rem);top:50%;gap:.9rem;width:min(30vw,420px);text-decoration:none;color:var(--fg);opacity:0;translate:60px -50%;pointer-events:none;transition:opacity .8s .35s,translate 1s .35s cubic-bezier(.2,.75,.15,1)}
-.has-book .bestside.on{opacity:1;translate:0 -50%;pointer-events:auto}
+.has-book .bestside{display:grid;position:absolute;z-index:3;left:calc(50% + 2.5rem);top:50%;gap:.9rem;width:min(30vw,420px);text-decoration:none;color:var(--fg);opacity:0;translate:60px -50%;pointer-events:none;transition:opacity .2s,translate .25s}
+.has-book .bestside.on{opacity:1;translate:0 -50%;pointer-events:auto;transition:opacity .7s .3s,translate .9s .3s cubic-bezier(.2,.75,.15,1)}
 .bestside small{font:500 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .bestside b{font:700 clamp(2.4rem,5vw,4.6rem)/.9 "Mozilla Headline","Instrument Sans",sans-serif;text-transform:uppercase}
 .bestside em{font-style:normal;color:var(--acc)}
@@ -464,8 +464,8 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 @media(max-width:899px){.has-book .bestside{left:var(--pad)}}
 /* buttons beside the book */
 .bookside{display:none}
-.has-book .bookside{display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;position:absolute;z-index:3;right:var(--pad);top:50%;translate:30px -50%;opacity:0;pointer-events:none;transition:opacity .5s,translate .6s cubic-bezier(.2,.75,.15,1)}
-.has-book .bookside.on{opacity:1;translate:0 -50%;pointer-events:auto}
+.has-book .bookside{display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;position:absolute;z-index:3;right:var(--pad);top:50%;translate:30px -50%;opacity:0;pointer-events:none;transition:opacity .15s,translate .2s}
+.has-book .bookside.on{opacity:1;translate:0 -50%;pointer-events:auto;transition:opacity .45s .25s,translate .5s .25s cubic-bezier(.2,.75,.15,1)}
 .bookside .btn{white-space:nowrap}
 .bookside .btn[aria-disabled]{opacity:.45;pointer-events:none}
 .bookside .soon{font-size:.9rem;color:var(--mut)}
@@ -619,3 +619,37 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
   .bn-t{display:none}
 }
 @media(max-width:380px){.whead{gap:.5rem}.whead h2{font-size:clamp(1.35rem,7vw,2rem)}.wcount{font-size:.7rem}}
+
+/* ===== phone fixes v2 ===== */
+/* 1. Big name: the old range was measured from the hero's own box and 100vh, which are different on a phone with a URL bar,
+   so the letters were already half-fallen at scroll 0 and sat on top of the info line. Now it is tied to the page scroll: 0 at the very top. */
+@media (max-width:899px){
+  [data-live] #hero .mark>span{animation-name:hero-fall,hero-scale;animation-timeline:scroll(root block);animation-range:0px 85svh;--mark-streak:0}
+  #hero .m-mark__ink::before{animation:none!important;translate:-.04em .05em}  /* no endless sway + no per-frame text-shadow repaint on phones */
+}
+@media (max-width:699px){
+  [data-live] #hero .mark>span{animation-name:hero-fall,hero-scale-m}
+}
+/* 2. Best project / project buttons: never overlap, and the panel sits above the progress line */
+@media (max-width:899px){
+  .sticky:has(.bestside.on) .bookside{opacity:0;visibility:hidden;pointer-events:none}
+  .has-book .bestside{z-index:5}
+  /* Levy Streaming picture: no CSS filter on a full-screen image that is scaling on scroll (heavy on phones) */
+  #feature .feature__img{filter:none;translate:none}
+}
+@media (max-width:899px){
+  /* the sticky header blurs everything behind it on every scroll frame; on phones a plain tint is enough */
+  header{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--bg) 94%,transparent)}
+  .deal li{transition:none}
+}
+
+/* ===== fixes v3 ===== */
+/* a word must never break between its letters while anime.js has split it (this made "STREAMIN / G" show for 1-2 seconds) */
+[data-word]{white-space:nowrap}
+/* Levy Streaming title: sized from its own box so the whole word always fits on a phone */
+@media (max-width:899px){
+  #feature .feature__title{font-size:min(72px,calc(100cqi/7.2))}
+}
+/* desktop nav: the links had no gap because .navlinks was a plain block */
+.navlinks{display:flex;align-items:center;gap:clamp(1rem,2.6vw,2.2rem)}
+@media (max-width:700px){.navlinks{gap:0;align-items:stretch}}

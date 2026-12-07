@@ -3,12 +3,12 @@ const $=s=>document.querySelector(s),root=document.documentElement,RM=matchMedia
 /* theme toggle */
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
-$('#theme').onclick=ev=>{const go=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}starColor()};
+$('#theme').onclick=ev=>{const go=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}starColor();wakeSky()};
   if(!document.startViewTransition||RM){go();return}
   /* the new theme grows out of the button like a circle */
   const r=ev.currentTarget.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   document.startViewTransition(go).ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:750,easing:'cubic-bezier(.65,0,.35,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})};
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTimeout(starColor,0));
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTimeout(()=>{starColor();wakeSky()},0));
 /* big name (hero + footer): one glyph per letter, built like the template: glyph > ink (outline + cut line + echo) */
 document.querySelectorAll('.mark').forEach(m=>{const n=[...m.dataset.name],N=n.length,c=(N-1)/2,dmax=Math.max(1,Math.floor(N/2)-(N%2?0:1));
   m.style.setProperty('--len',N);
@@ -43,9 +43,10 @@ function draw(){
     if(d<110){cx.strokeStyle=`rgba(${col},${.35*(1-d/110)})`;cx.beginPath();cx.moveTo(...near[i]);cx.lineTo(...near[j]);cx.stroke()}
   }
 }
-let raf;function loop(){draw();raf=requestAnimationFrame(loop)}
+let raf=0;function loop(){draw();raf=isDark()?requestAnimationFrame(loop):0}
+const wakeSky=()=>{if(!RM&&!raf&&!document.hidden&&isDark())loop()};
 size();addEventListener('resize',size);
-if(RM)draw();else{loop();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)loop()})}
+if(RM)draw();else{loop();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);raf=0;if(!document.hidden)loop()})}
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;M.x=e.clientX;M.y=e.clientY;M.nx=e.clientX/W-.5;M.ny=e.clientY/H-.5;glow.style.opacity=1;glow.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
 document.addEventListener('pointerleave',()=>{M.x=M.y=-999;glow.style.opacity=0});
 /* about: interactive keyboard (type on your keyboard or tap the keys) */
@@ -262,6 +263,17 @@ const FX={
   frame(el,d){utils.set(el,{clipPath:'inset(0% 50% 0% 50%)'});seen(el);
     animate(el,{clipPath:'inset(0% 0% 0% 0%)',duration:1300,delay:d,ease:'inOutQuart',onComplete:()=>clear([el],'clip-path')})}
 };
+/* phones: the elastic scale and 3D folds re-rasterise text every frame and lag, so use a plain fade + rise there */
+if(matchMedia('(max-width:899px), (pointer:coarse)').matches){
+  FX.pop=(el,d)=>{const a=[...el.children];utils.set(a,{opacity:0,y:18});seen(el);
+    animate(a,{opacity:1,y:0,duration:520,ease:'outCubic',delay:stagger(50,{start:d}),onComplete:()=>clear(a,'transform','opacity')})};
+  const unf=FX.unfold;
+  FX.unfold=(el,d)=>{if(el.dataset.mFx==='tick'){unf(el,d);return}
+    const it=[...el.querySelectorAll('[data-m-item]')],a=it.length?it:[el];
+    utils.set(a,{opacity:0,y:16});seen(el);
+    if(el.hasAttribute('data-m-ink')){a.forEach(n=>n.style.setProperty('--d',0));animate(a,{'--d':[0,1],duration:900,ease:'inOutQuad',delay:stagger(60,{start:d+150})})}
+    animate(a,{opacity:1,y:0,duration:600,ease:'outCubic',delay:stagger(60,{start:d}),onComplete:()=>clear(a,'transform','opacity')})};
+}
 /* the one-time curtain: panels close, the word stretches, panels open. Contact content waits for it. */
 let contactGo;const contactReady=new Promise(r=>{contactGo=r});
 const ct=$('#curtain'),contact=$('#contact');

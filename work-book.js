@@ -165,9 +165,15 @@ async function start() {
               }).join('')
             : '<span class="soon">Not public yet</span>')
         : ''
-      side.classList.toggle('on', !!d && !spread())
+      updateSide()
     }
     if (count) count.textContent = String(Math.min(Math.max(idx, 1), data.length)).padStart(2, '0') + ' / ' + String(data.length).padStart(2, '0')
+  }
+  /* the project buttons (Live site / Source code) and the "Best project" panel must never be on screen together */
+  const updateSide = () => {
+    if (!side) return
+    const d = data[projectNow() - 1], atEnd = !!(best && best.classList.contains('on'))
+    side.classList.toggle('on', !!d && !spread() && !atEnd)
   }
   show(0)
 
@@ -186,6 +192,7 @@ async function start() {
       if (!book.turning && want !== now) { stepping = true; want > now ? book.next() : book.prev() }
       if (want !== now || book.turning) raf = requestAnimationFrame(sync)
       best && best.classList.toggle('on', progress() > 0.9 && now === maxPos())
+      updateSide()
       if (typeof updateNext === 'function') updateNext()
       host.classList.toggle('aside', progress() > 0.9 && now === maxPos())
     }
