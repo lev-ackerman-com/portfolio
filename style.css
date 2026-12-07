@@ -560,3 +560,62 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 #fluid{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
 :root[data-theme="dark"] #fluid{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #fluid{display:none}}
+/* next button with a progress ring: click = next page, scroll = the ring fills */
+.booknext{display:none}
+.has-book .booknext{display:flex;flex-direction:column;align-items:center;gap:.6rem;position:absolute;z-index:4;right:var(--pad);top:50%;padding:0;border:0;background:none;color:var(--fg);font:inherit;cursor:pointer;opacity:0;translate:14px -50%;pointer-events:none;transition:opacity .4s,translate .4s}
+.has-book .booknext.on{opacity:1;translate:0 -50%;pointer-events:auto}
+.bn-t{font:500 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);transition:color .3s}
+.bn-r{position:relative;display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:50%;transition:background .3s}
+.bn-ring{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg;fill:none;stroke-width:2}
+.bn-track{stroke:var(--rule)}
+.bn-fill{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p,0));transition:stroke-dashoffset .25s linear}
+.bn-arrow{position:relative;width:1.3rem;height:1.3rem;fill:none;stroke:var(--fg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:translate .3s,stroke .3s}
+.booknext:hover .bn-r{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.booknext:hover .bn-arrow{translate:3px 0}
+.booknext:hover .bn-t{color:var(--fg)}
+.booknext:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:2rem}
+.booknext.last .bn-t{color:var(--acc)}
+.booknext.last .bn-r{animation:bnpulse 1.6s ease-out infinite}
+@keyframes bnpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@media(prefers-reduced-motion:reduce){.booknext.last .bn-r{animation:none}.bn-fill{transition:none}}
+
+
+/* ===== mobile fixes ===== */
+#menu{display:none}
+@media(max-width:700px){
+  header{gap:.6rem}
+  .srf-logo-word{display:inline!important;font-size:15px}
+  nav{gap:.5rem;flex-wrap:nowrap;flex:none}
+  #menu{flex:none;display:grid;place-content:center;gap:5px;width:2.1rem;height:2.1rem;padding:0;background:none;border:1px solid var(--rule);border-radius:999px;cursor:pointer;color:var(--fg)}
+  #menu span{display:block;width:14px;height:1.5px;background:currentColor;border-radius:2px;transition:translate .25s,rotate .25s}
+  header.menu-open #menu span:first-child{translate:0 3.25px;rotate:45deg}
+  header.menu-open #menu span:last-child{translate:0 -3.25px;rotate:-45deg}
+  #theme,#music{width:2.1rem;height:2.1rem}
+  .navlinks{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;padding:.4rem var(--pad) .8rem;background:var(--bg);border-bottom:1px solid var(--rule);box-shadow:0 14px 24px -12px rgb(0 0 0/.25);opacity:0;visibility:hidden;translate:0 -8px;transition:opacity .25s,translate .25s,visibility .25s}
+  header.menu-open .navlinks{opacity:1;visibility:visible;translate:0 0}
+  .navlinks a{padding:.95rem 0;font-size:.95rem;letter-spacing:.1em;color:var(--fg);border-bottom:1px solid var(--rule)}
+  .navlinks a:last-child{border-bottom:0}
+}
+@media(max-width:340px){.srf-logo-word{display:none!important}}
+@media(max-width:899px){
+  .whead{align-items:center;margin-bottom:1rem}
+  .whead h2{font-size:clamp(1.7rem,8vw,2.6rem);white-space:nowrap}
+  .wcount{white-space:nowrap;flex:none}
+  .sticky:has(.bestside.on) .bookcap{opacity:0}
+  .has-book .booknext{top:50%;bottom:auto;flex-direction:column;gap:.35rem;translate:10px -50%}
+  .has-book .booknext.on{translate:0 -50%}
+  .bn-t{font-size:.56rem;letter-spacing:.06em;text-align:center;max-width:3.6rem;line-height:1.25}
+  .bn-r{width:3rem;height:3rem}
+}
+/* footer links must wrap inside the screen, never push the page wider */
+.srf-foot>*{min-width:0;max-width:100%}
+.fnav{flex:1 1 100%;min-width:0;max-width:100%}
+@media(min-width:701px){.fnav{flex:0 1 auto}}
+@media(max-width:700px){.srf-foot{flex-direction:column;align-items:flex-start}.fnav{gap:.4rem 1.4rem}}
+/* next button: phone = round button only, sits above the progress line (not on the book) */
+@media(max-width:899px){
+  .has-book .booknext{top:auto;bottom:2.6rem;flex-direction:row;translate:0 10px}
+  .has-book .booknext.on{translate:0 0}
+  .bn-t{display:none}
+}
+@media(max-width:380px){.whead{gap:.5rem}.whead h2{font-size:clamp(1.35rem,7vw,2rem)}.wcount{font-size:.7rem}}

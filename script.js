@@ -410,3 +410,11 @@ st.addEventListener('pointerleave',()=>{tx=0;ty=0;go()});
 const cta=st.querySelector('.feature__cta');
 if(cta){cta.addEventListener('pointermove',e=>{const r=cta.getBoundingClientRect();cta.style.translate=((e.clientX-r.left-r.width/2)*.3)+'px '+((e.clientY-r.top-r.height/2)*.4)+'px'});
   cta.addEventListener('pointerleave',()=>{cta.style.translate=''})}})();
+/* mobile menu: the nav links fold into a dropdown on small screens */
+(()=>{const hd=document.querySelector('header'),btn=document.getElementById('menu'),box=document.getElementById('navlinks');if(!hd||!btn||!box)return;
+const set=o=>{hd.classList.toggle('menu-open',o);btn.setAttribute('aria-expanded',o);btn.setAttribute('aria-label',o?'Close menu':'Open menu')};
+btn.addEventListener('click',()=>set(!hd.classList.contains('menu-open')));
+box.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
+document.addEventListener('click',e=>{if(!hd.contains(e.target))set(false)});
+matchMedia('(min-width:701px)').addEventListener('change',e=>{if(e.matches)set(false)})})();

@@ -6,6 +6,8 @@
 (() => {
   const canvas = document.getElementById('fluid')
   if (!canvas || matchMedia('(prefers-reduced-motion:reduce)').matches) return
+  /* phones/tablets: no cursor to make ripples, and a full-screen WebGL layer makes scrolling lag, so skip it */
+  if (matchMedia('(hover:none), (pointer:coarse)').matches || innerWidth < 900) { canvas.remove(); return }
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'low-power' })
   if (!gl || !gl.getExtension('EXT_color_buffer_float')) return
 

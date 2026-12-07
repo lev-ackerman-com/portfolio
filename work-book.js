@@ -186,6 +186,7 @@ async function start() {
       if (!book.turning && want !== now) { stepping = true; want > now ? book.next() : book.prev() }
       if (want !== now || book.turning) raf = requestAnimationFrame(sync)
       best && best.classList.toggle('on', progress() > 0.9 && now === maxPos())
+      if (typeof updateNext === 'function') updateNext()
       host.classList.toggle('aside', progress() > 0.9 && now === maxPos())
     }
   }
@@ -233,6 +234,33 @@ async function start() {
     const dir = dy > 0 ? 1 : -1
     if (turn(dir)) e.preventDefault(); else touchDone = false
   }, { passive: false })
+
+  /* next button: click = next page (on the last page: reveal "Best project"); the ring fills with scroll progress */
+  const nextBtn = sec.querySelector('.booknext')
+  const nextTxt = nextBtn && nextBtn.querySelector('.bn-t')
+  const REVEAL_AT = 0.9
+  const updateNext = () => {
+    if (!nextBtn) return
+    const p = progress(), revealed = !!(best && best.classList.contains('on')) || (p > REVEAL_AT && posNow() === maxPos())
+    nextBtn.classList.toggle('on', pinned() && p < 1 && !revealed)
+    const last = posNow() === maxPos()
+    nextBtn.classList.toggle('last', last)
+    const label = last ? 'Best project' : 'Next'
+    if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Show the best project' : 'Next page') }
+    nextBtn.style.setProperty('--p', Math.min(1, p / REVEAL_AT).toFixed(3))
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (book.turning) return
+      if (posNow() < maxPos()) { book.next(); return } /* pagechange moves the scroll to match */
+      const r = sec.getBoundingClientRect()
+      lockUntil = 0
+      scrollTo({ top: scrollY + r.top - hh() + 0.96 * span(), behavior: 'smooth' })
+    })
+    addEventListener('scroll', updateNext, { passive: true }); addEventListener('resize', updateNext)
+    book.addEventListener('pagechange', () => requestAnimationFrame(updateNext))
+    updateNext()
+  }
 
   /* the drawn buttons: find which one is under the pointer (spread layout, resting left page) */
   const hit = host.querySelector('[data-leafthrough-hit-area]'); let cursor0 = null
