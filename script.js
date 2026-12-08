@@ -376,7 +376,7 @@ addEventListener('scroll',prog,{passive:true});prog();
    Browsers block sound until the visitor interacts, so it starts on the first click/tap/key. The music button pauses it (remembered). */
 (()=>{
 const btn=document.querySelector('#music');if(!btn)return;
-const root=document.documentElement,VOL=.04,
+const root=document.documentElement,VOL=.4,
   lists={light:['song1'],dark:['song2']},
   dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 let mode=dark()?'dark':'light',i=0,playing=false,want=true,fadeT;
