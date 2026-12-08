@@ -2,6 +2,7 @@
    Pages are drawn on canvases from the project cards in index.html (title, text, icons, screenshot).
    Scroll turns the pages; you can also drag, click the pages, or use the arrow keys when the book is focused. */
 import { LeafThrough } from './leafthrough.js'
+import { openProjectViewer, resolveShots } from './project-viewer.js'
 
 const sec = document.querySelector('#work')
 const sticky = sec && sec.querySelector('.sticky')
@@ -15,19 +16,26 @@ if (host && list) start().catch(() => {}) /* on any failure the normal card list
 async function start() {
   const cards = [...list.querySelectorAll(':scope > .card')]
   const data = cards.map((c) => {
-    const n = parseInt(c.querySelector('.no').textContent, 10)
+    const best = c.hasAttribute('data-best'), n = best ? 'best' : parseInt(c.querySelector('.no').textContent, 10)
     return {
-      n,
+      n, best,
       title: c.querySelector('h3').textContent.trim(),
       text: c.querySelector('p').textContent.trim(),
-      img: 'assets/images/project-' + n + '.png',
+      img: best ? 'assets/images/bestproject/bestproject-1.0.png' : 'assets/images/project' + n + '/project-' + n + '.0.png', /* the other pictures of the project are project-N.1.png, project-N.2.png ... in the same folder (see project-viewer.js) */
       icons: [...c.querySelectorAll('.chips svg')].map((s) => ({ d: s.querySelector('path').getAttribute('d') })),
       links: [...c.querySelectorAll('.links a')].map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim(), ext: a.target === '_blank' })),
     }
   })
-  const BEST_IMG = 'assets/images/best_project.png'
+  /* the pictures of every project: any file names, found through assets/images/gallery.json (make-gallery.js) or the folder listing; otherwise the numbered names project-N.0.png ... */
+  const lists = await Promise.all(data.map((d) => resolveShots(d.n)))
+  data.forEach((d, i) => { d.shots = lists[i]; if (lists[i]) d.img = lists[i][0] })
   const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
-  const [imgs, bestImg] = await Promise.all([Promise.all(data.map((d) => load(d.img))), load(BEST_IMG), document.fonts.ready])
+  /* the best project is the first page set of the book; if bestproject-1.0.png is missing the old best_project.png is used */
+  const [imgs] = await Promise.all([Promise.all(data.map((d) => load(d.img).then((im) => im || (d.best ? load('assets/images/bestproject/best_project.png') : null)))), document.fonts.ready])
+  const projTotal = data.filter((d) => !d.best).length, noOf = (d) => (d.best ? 'BEST' : String(d.n).padStart(2, '0'))
+  /* logo1.png ... logo5.png: one per project, drawn above the picture. Looked for in assets/, then assets/images/, then the project folder */
+  const logos = await Promise.all(data.map(async (d) => { for (const s of d.best ? ['assets/logobest.png', 'assets/images/logobest.png', 'assets/images/bestproject/logo.png'] : ['assets/logo' + d.n + '.png', 'assets/images/logo' + d.n + '.png', 'assets/images/project' + d.n + '/logo' + d.n + '.png']) { const i = await load(s); if (i) return i } return null }))
+  data.forEach((d, i) => { d.logo = logos[i] })
 
   const W = 900, ASPECT = 1.377, H = Math.round(W * ASPECT), MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
   /* the pages are always cream paper with ink, so the book floats on the dark stage in both themes; only the accent follows the theme */
@@ -74,9 +82,11 @@ async function start() {
   const info = (d, C) => {
     const [c, x] = canvas()
     x.fillStyle = C.card; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'
-    x.fillStyle = C.mut; x.font = `500 26px ${MONO}`; x.fillText('PROJECT', 70, 90)
-    x.textAlign = 'right'; x.fillText(String(d.n).padStart(2, '0') + ' / ' + String(data.length).padStart(2, '0'), W - 70, 90); x.textAlign = 'left'
-    x.fillStyle = C.acc; x.font = `${head.w} 260px ${head.f}`; x.fillText(String(d.n).padStart(2, '0'), 56, 345)
+    x.fillStyle = C.mut; x.font = `500 26px ${MONO}`; x.fillText(d.best ? 'BEST PROJECT' : 'PROJECT', 70, 90)
+    x.textAlign = 'right'; x.fillText(d.best ? 'FEATURED' : String(d.n).padStart(2, '0') + ' / ' + String(projTotal).padStart(2, '0'), W - 70, 90); x.textAlign = 'left'
+    x.fillStyle = C.acc; let big = d.best ? 190 : 260, bigT = d.best ? 'BEST' : String(d.n).padStart(2, '0')
+    x.font = `${head.w} ${big}px ${head.f}`; while (x.measureText(bigT).width > W - 120 && big > 80) { big -= 6; x.font = `${head.w} ${big}px ${head.f}` }
+    x.fillText(bigT, 56, 345)
     let size = 92; const title = d.title.toUpperCase(), words = title.split(' ')
     const fits = () => { x.font = `${head.w} ${size}px ${head.f}`; return lines(x, title, W - 140) <= 2 && Math.max(...words.map((w) => x.measureText(w).width)) <= W - 140 }
     while (!fits() && size > 44) size -= 4
@@ -101,31 +111,55 @@ async function start() {
     x.fillStyle = C.mut; x.font = `500 24px ${MONO}`; x.fillText('LEVY WORKS', 70, H - 60)
     return c
   }
+  /* every project gets the SAME picture box (same size, cover-fit crop from the top), so a tall screenshot (like project 2) no longer makes its page bigger.
+     The picture is blurred with a "CLICK TO VIEW" badge; the project's logo sits above it. */
+  const BOX = { x: 80, w: W - 160, y: 330, h: 640 }
+  const blurCrop = (img, sx, sy, sw, sh) => { /* tiny copy scaled back up = a blur that works in every browser (ctx.filter is missing in Safari) */
+    const k = 14, c = document.createElement('canvas'); c.width = Math.ceil(BOX.w / k); c.height = Math.ceil(BOX.h / k)
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height); return c
+  }
   const shot = (d, img, C) => {
     const [c, x] = canvas()
     x.fillStyle = C.card; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'
-    const bw = W - 120, bx = 60
+    const { x: bx, w: bw, y: by, h: bh } = BOX
+    /* logo of the project, centred above the picture */
+    if (d.logo) {
+      const mw = 480, mh = 160, s = Math.min(mw / d.logo.naturalWidth, mh / d.logo.naturalHeight, 2), lw = d.logo.naturalWidth * s, lh = d.logo.naturalHeight * s
+      x.imageSmoothingEnabled = true; x.drawImage(d.logo, (W - lw) / 2, by / 2 - lh / 2 + 10, lw, lh)
+    }
     if (img) {
       const crop = d.n === 1 ? 0.82 : 1 /* the Barra's screenshot fades to white at the bottom */
-      const sh = img.naturalHeight * crop, bh = Math.min(bw / (img.naturalWidth / sh), H - 380), by = (H - bh) / 2 - 20
-      /* cover-fit into the box */
+      const sh = img.naturalHeight * crop
+      /* cover-fit into the box (top aligned for tall screenshots) */
       const s = Math.max(bw / img.naturalWidth, bh / sh), sw = bw / s, sH = bh / s
-      x.drawImage(img, (img.naturalWidth - sw) / 2, 0, sw, Math.min(sH, sh), bx, by, bw, bh)
+      const sx = (img.naturalWidth - sw) / 2, sy = 0, sHh = Math.min(sH, sh)
+      x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip()
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'
+      x.drawImage(blurCrop(img, sx, sy, sw, sHh), bx, by, bw, bh)
+      x.fillStyle = 'rgba(20,16,12,.34)'; x.fillRect(bx, by, bw, bh)
+      x.restore()
       x.strokeStyle = C.rule; x.lineWidth = 2; x.strokeRect(bx, by, bw, bh)
-      x.fillStyle = C.mut; x.font = `500 24px ${MONO}`; x.fillText(String(d.n).padStart(2, '0') + '  ' + d.title.toUpperCase(), bx, by + bh + 56)
+      x.fillStyle = C.mut; x.font = `500 24px ${MONO}`; x.fillText(noOf(d) + '  ' + d.title.toUpperCase(), bx, by + bh + 56)
+      /* "click to view" badge in the middle: the picture opens the 3D gallery (see shotAt below) */
+      d.shotBox = { x: bx, y: by, w: bw, h: bh }
+      x.font = `600 30px ${MONO}`; const tw = Math.round(x.measureText('CLICK TO VIEW').width), ph = 84, pw = tw + 128, px = bx + (bw - pw) / 2, py = by + (bh - ph) / 2
+      x.fillStyle = '#f7f1e3'; pill(x, px, py, pw, ph, ph / 2); x.fill()
+      x.fillStyle = '#1d1a16'; x.fillText('CLICK TO VIEW', px + 92, py + ph / 2 + 10)
+      x.save(); x.translate(px + 11, py + 14); x.strokeStyle = '#1d1a16'; x.lineWidth = 4; x.lineCap = 'round'; x.lineJoin = 'round'
+      x.beginPath(); x.moveTo(20, 25); x.lineTo(20, 17); x.lineTo(28, 17); x.moveTo(20, 17); x.lineTo(28, 25)
+      x.moveTo(46, 31); x.lineTo(46, 39); x.lineTo(38, 39); x.moveTo(46, 39); x.lineTo(38, 31); x.stroke(); x.restore()
     } else {
-      const bh = 640, by = (H - bh) / 2 - 20
       hatch(x, bx, by, bw, bh, C.rule); x.strokeStyle = C.rule; x.lineWidth = 2; x.strokeRect(bx, by, bw, bh)
-      x.fillStyle = C.mut; x.font = `400 30px ${body.f}`; x.textAlign = 'center'; x.fillText('Add project-' + d.n + '.png', W / 2, by + bh / 2); x.textAlign = 'left'
+      x.fillStyle = C.mut; x.font = `400 30px ${body.f}`; x.textAlign = 'center'; x.fillText('Add ' + (d.best ? 'bestproject-1' : 'project-' + d.n) + '.0.png', W / 2, by + bh / 2); x.textAlign = 'left'
     }
     return c
   }
   const back = (C) => {
     const [c, x] = canvas()
     x.fillStyle = C.backBg; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'
-    x.fillStyle = C.bg; x.font = `500 26px ${MONO}`; x.fillText('UP NEXT', 70, 100)
-    x.font = `${head.w} 150px ${head.f}`; x.fillText('BEST', 70, 420); x.fillStyle = C.hot; x.fillText('PROJECT', 70, 570)
-    x.fillStyle = C.bg; x.font = `500 40px ${body.f}`; x.fillText('Levy Streaming', 70, H - 90)
+    x.fillStyle = C.bg; x.font = `500 26px ${MONO}`; x.fillText('THE END', 70, 100)
+    x.font = `${head.w} 150px ${head.f}`; x.fillText('LEVY', 70, 420); x.fillStyle = C.hot; x.fillText('WORKS', 70, 570)
+    x.fillStyle = C.bg; x.font = `500 40px ${body.f}`; x.fillText('Keep scrolling: Play', 70, H - 90)
     return c
   }
   const makePages = () => {
@@ -153,8 +187,8 @@ async function start() {
     if (idx === shown) return; shown = idx
     const d = data[idx - 1]
     cap.innerHTML = d
-      ? `<span class="n">${String(d.n).padStart(2, '0')}</span><b>${d.title}</b>`
-      : `<span class="n">—</span><b>${idx === 0 ? 'Selected work' : 'Best project next'}</b>`
+      ? `<span class="n">${noOf(d)}</span><b>${d.title}</b>` + (imgs[idx - 1] ? '<button class="enl" type="button" aria-label="Enlarge ' + d.title + ': open the 3D gallery">Enlarge<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg></button>' : '')
+      : `<span class="n">—</span><b>${idx === 0 ? 'Selected work' : 'Keep scrolling'}</b>`
     if (side) {
       /* real buttons next to the book (the pages themselves can't hold links) */
       side.innerHTML = d
@@ -182,19 +216,32 @@ async function start() {
   const hh = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 56
   const span = () => sec.getBoundingClientRect().height - sticky.offsetHeight
   const progress = () => { const r = sec.getBoundingClientRect(), s = span(); return s > 0 ? Math.min(1, Math.max(0, (hh() - r.top) / s)) : 0 }
-  const BOOK_SHARE = 0.88 /* the rest of the scroll shows "Best project" */
+  const BOOK_SHARE = 1 /* the whole scroll of the section turns the book; right after it comes the Play section */
   const desiredPos = () => Math.min(maxPos(), Math.floor(Math.min(1, progress() / BOOK_SHARE) * (maxPos() + 1)))
   let stepping = false, lockUntil = 0, raf = 0
+  let off = false, offMode = 'x', idleT = 0 /* off = scrolling no longer drives the book: 'x' = the reader pressed X, 'nav' = they used a menu link to jump elsewhere */
+  let quiet = 0, jumpTo = -1
+  const pageOf = (pos) => (spread() ? (pos === 0 ? 0 : 2 * pos - 1) : pos)
+  /* quick flight to a far page: the leaves riffle at high speed (or just appear when the book is off screen) */
+  const fastGo = (page, speed = 6) => {
+    const r = sec.getBoundingClientRect(), visible = r.bottom > 0 && r.top < innerHeight
+    quiet = performance.now() + 1500
+    const m = book.view && book.view.settings && book.view.settings.motion
+    if (visible && m) { const sp = m.speed; m.speed = speed; try { book.goTo(page, { animate: true }) } finally { m.speed = sp } }
+    else book.goTo(page)
+  }
   const sync = () => {
     raf = 0
-    if (pinned() && performance.now() > lockUntil) {
+    if (pinned() && !off && performance.now() > lockUntil) {
       const want = desiredPos(), now = posNow()
-      if (!book.turning && want !== now) { stepping = true; want > now ? book.next() : book.prev() }
+      if (!book.turning && want !== now) {
+        if (Math.abs(want - now) > 1) { if (jumpTo !== want || performance.now() > quiet) { jumpTo = want; fastGo(pageOf(want)) } }   /* far away: fast, not page by page */
+        else { stepping = true; want > now ? book.next() : book.prev() }
+      }
       if (want !== now || book.turning) raf = requestAnimationFrame(sync)
       best && best.classList.toggle('on', progress() > 0.9 && now === maxPos())
       updateSide()
       if (typeof updateNext === 'function') updateNext()
-      host.classList.toggle('aside', progress() > 0.9 && now === maxPos())
     }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(sync) }
@@ -203,8 +250,9 @@ async function start() {
   book.addEventListener('pagechange', () => {
     show(projectNow())
     if (stepping) { stepping = false; kick(); return }
+    if (performance.now() < quiet) { kick(); return }                               /* a fast flight is under way: the scroll stays where the reader is */
     /* the reader turned the page (drag, click, keys): move the scroll to match */
-    if (pinned()) {
+    if (pinned() && !off) {
       const r = sec.getBoundingClientRect(), top = scrollY + r.top - hh() + ((posNow() + 0.5) / (maxPos() + 1)) * BOOK_SHARE * span()
       lockUntil = performance.now() + 1500
       scrollTo({ top, behavior: 'smooth' })
@@ -214,7 +262,7 @@ async function start() {
      At the first page going up and at the last going down, scrolling carries on normally. */
   let acc = 0, gestureLock = 0, touchY = 0, touchDone = false
   const target = (pos) => scrollY + sec.getBoundingClientRect().top - hh() + ((pos + 0.5) / (maxPos() + 1)) * BOOK_SHARE * span()
-  const inside = () => !spread() && pinned() && progress() > 0 && progress() < 1
+  const inside = () => !off && !spread() && pinned() && progress() > 0 && progress() < 1
   const turn = (dir) => {
     const now = posNow(), t = now + dir
     if (t < 0 || t > maxPos()) return false /* let the page scroll */
@@ -252,22 +300,83 @@ async function start() {
     nextBtn.classList.toggle('on', pinned() && p < 1 && !revealed)
     const last = posNow() === maxPos()
     nextBtn.classList.toggle('last', last)
-    const label = last ? 'Best project' : 'Next'
-    if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Show the best project' : 'Next page') }
+    const label = last ? 'Play' : 'Next'
+    if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Go to Play' : 'Next page') }
     nextBtn.style.setProperty('--p', Math.min(1, p / REVEAL_AT).toFixed(3))
   }
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       if (book.turning) return
+      arm()
       if (posNow() < maxPos()) { book.next(); return } /* pagechange moves the scroll to match */
-      const r = sec.getBoundingClientRect()
-      lockUntil = 0
-      scrollTo({ top: scrollY + r.top - hh() + 0.96 * span(), behavior: 'smooth' })
+      const pl = document.querySelector('#play'); lockUntil = 0
+      if (pl) scrollTo({ top: scrollY + pl.getBoundingClientRect().top - hh(), behavior: 'smooth' })
     })
     addEventListener('scroll', updateNext, { passive: true }); addEventListener('resize', updateNext)
     book.addEventListener('pagechange', () => requestAnimationFrame(updateNext))
     updateNext()
   }
+
+  /* ---- previous button, project shortcuts (1-5) and X ---- */
+  const prevBtn = sec.querySelector('.bookprev'), tabs = [...sec.querySelectorAll('.wtab')], closeX = sec.querySelector('.wclose')
+  let arm = () => {}                                                             /* scrolling drives the book again (set below) */
+  const updatePrev = () => {
+    if (!prevBtn) return
+    const atEnd = !!(best && best.classList.contains('on'))
+    prevBtn.classList.toggle('on', pinned() && progress() < 1 && posNow() > 0 && !atEnd)
+  }
+  const updateTabs = () => { const p = projectNow(); tabs.forEach((t) => t.classList.toggle('on', +t.dataset.go + 1 === p)) }
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => { if (book.turning) return; arm(); if (posNow() > 0) book.prev() })
+    addEventListener('scroll', updatePrev, { passive: true }); addEventListener('resize', updatePrev)
+    book.addEventListener('pagechange', () => requestAnimationFrame(updatePrev)); updatePrev()
+  }
+  /* a number jumps straight to that project: the book riffles there and the scroll follows */
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    const n = +t.dataset.go + 1, d = data[n - 1]; if (!d) return
+    arm(); best && best.classList.remove('on'); host.classList.remove('aside')
+    const page = 2 * n - 1, pos = spread() ? n : page
+    if (pinned()) { lockUntil = performance.now() + 1500; scrollTo({ top: target(pos), behavior: 'smooth' }) }
+    else { const r = sec.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - hh() + ((pos + 0.5) / (maxPos() + 1)) * BOOK_SHARE * span(), behavior: 'smooth' }) }
+    if (book.page !== page) fastGo(page, 3)
+  }))
+  book.addEventListener('pagechange', updateTabs); updateTabs()
+  /* X: release the book. The section stops being pinned and shrinks to one screen, so the page scrolls normally right away.
+     It is pinned again (and X is needed again) when the reader skips past the section, up or down, and comes back, or presses Prev / Next / a number. */
+  const doc = document.documentElement
+  const release = () => {
+    if (off && offMode === 'x') return
+    clearTimeout(idleT); offMode = 'x'
+    const top = scrollY + sec.getBoundingClientRect().top - hh()
+    off = true; sec.classList.add('released'); best && best.classList.remove('on'); host.classList.remove('aside')
+    doc.style.overflowAnchor = 'none'; void sec.offsetHeight
+    scrollTo({ top, behavior: 'instant' })                                   /* the book stays exactly where it is on screen */
+    nextBtn && nextBtn.classList.remove('on'); prevBtn && prevBtn.classList.remove('on')
+  }
+  const rearm = (keepPlace) => {
+    if (!off) return
+    const before = sec.offsetHeight, above = sec.getBoundingClientRect().bottom <= 0
+    off = false; sec.classList.remove('released'); void sec.offsetHeight
+    if (above) scrollTo({ top: scrollY + sec.offsetHeight - before, behavior: 'instant' })   /* section grew above the screen: keep the view still */
+    else if (keepPlace) scrollTo({ top: target(posNow()), behavior: 'instant' })             /* still on screen: scroll position matches the open page */
+    doc.style.overflowAnchor = ''; lockUntil = 0; kick(); updateNext && updateNext(); updatePrev()
+  }
+  arm = () => rearm(true)
+  if (closeX) closeX.addEventListener('click', release)
+  /* a menu link (About, Skills, Contact ...) takes the reader somewhere else: the book sleeps while the page travels, and wakes up when the scroll has stopped */
+  const wakeAfter = () => { clearTimeout(idleT); idleT = setTimeout(() => { if (off && offMode === 'nav') rearm(false) }, 250) }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]'), id = a && a.getAttribute('href')
+    if (!a || !id || id.length < 2 || id === '#work' || a.closest('#work')) return
+    if (!off) { off = true; offMode = 'nav'; best && best.classList.remove('on') }
+    if (offMode === 'nav') wakeAfter()
+  }, true)
+  addEventListener('scroll', () => {
+    if (!off) return
+    if (offMode === 'nav') { wakeAfter(); return }
+    const r = sec.getBoundingClientRect()
+    if (r.bottom < -innerHeight * 0.2 || r.top > innerHeight * 1.2) rearm(false)     /* a real skip (20% beyond the screen edge) */
+  }, { passive: true })
 
   /* the drawn buttons: find which one is under the pointer (spread layout, resting left page) */
   const hit = host.querySelector('[data-leafthrough-hit-area]'); let cursor0 = null
@@ -280,17 +389,40 @@ async function start() {
     if (u < 0 || u > 1 || v < 0 || v > 1) return null
     return d.zones.find((z) => u * W >= z.x && u * W <= z.x + z.w && v * H >= z.y && v * H <= z.y + z.h) || null
   }
-  host.addEventListener('pointerdown', (e) => { if (zoneAt(e.clientX, e.clientY)) { e.stopPropagation(); e.preventDefault() } }, true)
+  /* the screenshot page: where is the pointer on it? (works in the two-page spread and in the single-page layout) */
+  const shotAt = (cx, cy) => {
+    if (!hit || book.turning) return null
+    const pg = book.visiblePages, r = hit.getBoundingClientRect(); if (!pg.length || !r.width || !r.height) return null
+    let d, u
+    if (spread()) {
+      if (pg.length < 2 || pg[0] % 2 !== 1 || Math.abs(r.width / r.height - 2 / ASPECT) > 0.08) return null
+      d = data[(pg[0] - 1) / 2]; u = (cx - r.left) / (r.width / 2) - 1                         // right-hand page
+    } else {
+      if (pg.length !== 1 || pg[0] < 1 || pg[0] % 2 !== 0 || pg[0] >= options.pages.length - 1 || Math.abs(r.width / r.height - 1 / ASPECT) > 0.08) return null
+      d = data[pg[0] / 2 - 1]; u = (cx - r.left) / r.width
+    }
+    const v = (cy - r.top) / r.height, b = d && d.shotBox
+    if (!b || !imgs[data.indexOf(d)] || u < 0 || u > 1 || v < 0 || v > 1) return null
+    return u * W >= b.x && u * W <= b.x + b.w && v * H >= b.y && v * H <= b.y + b.h ? d : null
+  }
+  const enlarge = (d, trigger) => {
+    const i = data.indexOf(d); if (i < 0 || !imgs[i]) return
+    openProjectViewer({ n: d.n, total: projTotal, tag: d.best ? 'Best project' : null, title: d.title, text: d.text, icons: d.icons, links: d.links, first: imgs[i], shots: d.shots, trigger })
+  }
+  cap.addEventListener('click', (e) => { if (e.target.closest('.enl')) enlarge(data[shown - 1], e.target.closest('.enl')) })
+  host.addEventListener('pointerdown', (e) => { if (zoneAt(e.clientX, e.clientY) || shotAt(e.clientX, e.clientY)) { e.stopPropagation(); e.preventDefault() } }, true)
   host.addEventListener('click', (e) => {
-    const z = zoneAt(e.clientX, e.clientY); if (!z) return
-    e.stopPropagation(); e.preventDefault()
-    z.ext ? window.open(z.href, '_blank', 'noopener') : (location.href = z.href)
+    const z = zoneAt(e.clientX, e.clientY)
+    if (z) { e.stopPropagation(); e.preventDefault(); z.ext ? window.open(z.href, '_blank', 'noopener') : (location.href = z.href); return }
+    const s = shotAt(e.clientX, e.clientY)
+    if (s) { e.stopPropagation(); e.preventDefault(); enlarge(s, cap.querySelector('.enl') || host) }
   }, true)
   host.addEventListener('pointermove', (e) => {
     if (!hit) return
-    const on = !!zoneAt(e.clientX, e.clientY)
-    if (on && cursor0 === null) { cursor0 = hit.style.cursor; hit.style.cursor = 'pointer' }
-    else if (!on && cursor0 !== null) { hit.style.cursor = cursor0; cursor0 = null }
+    const c = zoneAt(e.clientX, e.clientY) ? 'pointer' : shotAt(e.clientX, e.clientY) ? 'zoom-in' : null
+    if (c && cursor0 === null) cursor0 = hit.style.cursor
+    if (c) hit.style.cursor = c
+    else if (cursor0 !== null) { hit.style.cursor = cursor0; cursor0 = null }
   }, true)
   addEventListener('resize', () => { const i = shown; shown = -1; show(i) })
   kick()

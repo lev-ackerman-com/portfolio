@@ -138,7 +138,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return
     const k = pick(e); if (!k) { wrap.focus({ preventScroll: true }); return }
-    k.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType, button: 0 }))
+    k.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType, button: 0, clientX: e.clientX, clientY: e.clientY }))
   })
   canvas.addEventListener('pointermove', (e) => {
     const k = e.pointerType === 'touch' ? null : pick(e)

@@ -653,3 +653,37 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 /* desktop nav: the links had no gap because .navlinks was a plain block */
 .navlinks{display:flex;align-items:center;gap:clamp(1rem,2.6vw,2.2rem)}
 @media (max-width:700px){.navlinks{gap:0;align-items:stretch}}
+/* ===== book: previous button, project shortcuts 1-5 and the X ===== */
+.wtabs{display:flex;align-items:center;gap:.45rem;padding-bottom:.4rem}
+.wtab,.wclose{display:grid;place-items:center;width:2.3rem;height:2.3rem;padding:0;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--mut);font:600 .85rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .2s}
+.wtab:hover,.wclose:hover{color:var(--fg);border-color:var(--fg);transform:translateY(-1px)}
+.wtab.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.wclose{margin-left:.6rem;color:var(--fg)}
+.wclose svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.wclose:hover{background:var(--fg);color:var(--bg)}
+.wtab:focus-visible,.wclose:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wtabs{opacity:0;pointer-events:none;transition:opacity .3s}
+.has-book .wtabs{opacity:1;pointer-events:auto}
+.bookprev{display:none}
+.has-book .bookprev{display:flex;flex-direction:column;align-items:center;gap:.6rem;position:absolute;z-index:4;left:var(--pad);top:50%;padding:0;border:0;background:none;color:var(--fg);font:inherit;cursor:pointer;opacity:0;translate:-14px -50%;pointer-events:none;transition:opacity .4s,translate .4s}
+.has-book .bookprev.on{opacity:1;translate:0 -50%;pointer-events:auto}
+.bookprev:hover .bn-r{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.bookprev:hover .bn-arrow{translate:-3px 0}
+.bookprev:hover .bn-t{color:var(--fg)}
+.bookprev:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:2rem}
+.bookprev .bn-fill{stroke-dashoffset:1}
+@media(max-width:899px){
+  .wtab,.wclose{width:1.9rem;height:1.9rem;font-size:.75rem}.wtabs{gap:.3rem}.wclose{margin-left:.3rem}
+  .has-book .bookprev{top:auto;bottom:2.6rem;flex-direction:row;translate:0 10px}
+  .has-book .bookprev.on{translate:0 0}
+  .bookprev .bn-t{display:none}
+}
+
+/* X pressed: the book section is released (no pin, one screen tall) so the page scrolls normally */
+[data-live] #work.released{height:auto}
+[data-live] #work.released .sticky{position:relative;top:0}
+
+/* best project is now the first page of the book: 6 projects + cover + back cover, and Play follows right after the book */
+[data-live] #work{height:720vh}
+[data-live] #work.released{height:auto}
+.wtab svg{width:1rem;height:1rem;fill:currentColor}

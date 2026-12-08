@@ -17,7 +17,7 @@
   /* ---- tunables ---- */
   const CELL = 3            // CSS px per simulation cell (bigger = faster, softer)
   const DAMP = 0.985        // how long ripples live
-  const BRUSH = 5.5         // pointer radius, in cells
+  const BRUSH = 2.5         // pointer radius, in cells
   const POWER = 0.045       // energy dropped under the pointer
   const BUMP = 9.0          // surface steepness used for shading
   const HIGHLIGHT = 1.1     // strength of the white glints
@@ -104,8 +104,9 @@
     seg = seg ? [seg[0], seg[1], x, y, Math.max(seg[4], strong)] : [x0, y0, x, y, strong]
     lastX = x; lastY = y; lastIn = performance.now(); wake()
   }
-  addEventListener('pointermove', (e) => drop(e.clientX, e.clientY, 1), { passive: true })
-  addEventListener('pointerdown', (e) => { lastX = -1; drop(e.clientX, e.clientY, 2.2) }, { passive: true })
+  /* only real pointer events: the 3D keyboard re-dispatches synthetic ones with no coordinates, which used to draw a long streak from the top-left corner */
+  addEventListener('pointermove', (e) => { if (e.isTrusted) drop(e.clientX, e.clientY, 1) }, { passive: true })
+  addEventListener('pointerdown', (e) => { if (!e.isTrusted) return; lastX = -1; drop(e.clientX, e.clientY, 2.2) }, { passive: true })
   document.addEventListener('pointerleave', () => { lastX = -1 })
 
   /* ---- loop: 60 Hz fixed step, sleeps when calm ---- */
