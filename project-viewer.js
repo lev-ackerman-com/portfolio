@@ -44,6 +44,7 @@ const CSS = `
 .pv-p.bot{bottom:clamp(5.5rem,13svh,8rem)}
 .pv-p h2{margin:0;font:300 clamp(2.2rem,6.6vw,6.2rem)/.86 "Mozilla Headline","Instrument Sans",sans-serif;letter-spacing:-.02em;text-transform:uppercase;width:auto;color:var(--pv-fg)}
 .pv-p p{margin:.9rem auto 0;max-width:46ch;font:300 clamp(1rem,1.7vw,1.5rem)/1.35 "Instrument Sans",system-ui,sans-serif;color:var(--pv-mut)}
+.pv-p p.more{margin-top:.6rem;font-size:clamp(.9rem,1.25vw,1.1rem)}.pv-p p.more b{display:block;font:500 .72rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--pv-fg);opacity:.8}
 .pv-p .ic{display:flex;justify-content:center;gap:clamp(1rem,2.4vw,2rem);margin-top:1.4rem}
 .pv-p .ic svg{width:clamp(2rem,3.6vw,3rem);height:clamp(2rem,3.6vw,3rem);fill:var(--pv-fg);opacity:.85}
 .pv-dock{position:absolute;z-index:4;left:var(--pad,1.5rem);bottom:calc(env(safe-area-inset-bottom,0px) + 1.4rem);display:flex;flex-wrap:wrap;gap:.7rem;opacity:0;translate:0 14px;transition:opacity .8s .8s,translate .9s .8s cubic-bezier(.2,.75,.15,1)}
@@ -204,7 +205,7 @@ export function openProjectViewer(p) {
   /* the 4 text moments (same as the original: top, centre, centre, bottom) */
   const moments = [
     { pos: 'top', h: p.title, t: (p.tag || 'Project ' + pad2(p.n)) + '. Scroll to explore.' },
-    { pos: 'mid', h: 'What it is', t: p.text },
+    { pos: 'mid', h: 'What it is', t: p.text, more: [['Problem solved', p.problem], ['My role', p.role]] },
     { pos: 'mid', h: 'Built with', icons: p.icons },
     { pos: 'bot', h: 'See it live', t: 'Open the site, or read the code.' },
   ]
@@ -213,6 +214,7 @@ export function openProjectViewer(p) {
     const b = el('div', 'pv-p ' + m.pos)
     b.append(el('h2', null, esc(m.h)))
     if (m.t) b.append(el('p', null, esc(m.t)))
+    ;(m.more || []).filter((r) => r[1]).forEach((r) => b.append(el('p', 'more', '<b>' + esc(r[0]) + '</b> ' + esc(r[1]))))
     if (m.icons && m.icons.length) b.append(el('div', 'ic', m.icons.map((i) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${i.d}"/></svg>`).join('')))
     txt.append(b); return b
   })

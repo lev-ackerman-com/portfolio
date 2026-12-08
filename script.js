@@ -1,5 +1,8 @@
 (()=>{
 const $=s=>document.querySelector(s),root=document.documentElement,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* EDIT: your profile links. They are filled into the hero and the Contact section (every link with data-link="github" / "linkedin") */
+const LINKS={github:'https://github.com/lev-ackerman-com',linkedin:'https://www.linkedin.com/in/lev-ackerman-com/'};
+document.querySelectorAll('[data-link]').forEach(a=>{const u=LINKS[a.dataset.link];if(u)a.href=u});
 /* theme toggle */
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
@@ -86,7 +89,7 @@ const sk={};document.querySelectorAll('.deal li').forEach(li=>{sk[li.querySelect
 const stage=$('.kb-stage'),fly=document.createElement('div');fly.className='fly';document.body.appendChild(fly);
 const rnd=(a,b)=>a+Math.random()*(b-a),sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const PY=[0,52,14,64,6,46],F=[];let vw=innerWidth,vh=innerHeight,amp=1,tk=0,last=0,running=false,near=false,lastHit=0;
-[['#fl-l',['JavaScript','TypeScript','React','HTML','CSS','Tailwind']],['#fl-r',['Node.js','Git','GitHub','Python','MySQL','Figma']]].forEach(([sel,names])=>{
+[['#fl-l',['JavaScript','TypeScript','React','HTML','CSS','Tailwind']],['#fl-r',['Node.js','Git','GitHub','Python','MySQL']]].forEach(([sel,names])=>{
   const box=$(sel);if(!box)return;
   names.forEach((n,i)=>{const li=sk[n];if(!li)return;
     const slot=document.createElement('div');slot.className='fs';slot.style.setProperty('--y',PY[i]+'px');box.appendChild(slot);

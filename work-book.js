@@ -21,6 +21,7 @@ async function start() {
       n, best,
       title: c.querySelector('h3').textContent.trim(),
       text: c.querySelector('p').textContent.trim(),
+      problem: c.dataset.problem || '', role: c.dataset.role || '',
       img: best ? 'assets/images/bestproject/bestproject-1.0.png' : 'assets/images/project' + n + '/project-' + n + '.0.png', /* the other pictures of the project are project-N.1.png, project-N.2.png ... in the same folder (see project-viewer.js) */
       icons: [...c.querySelectorAll('.chips svg')].map((s) => ({ d: s.querySelector('path').getAttribute('d') })),
       links: [...c.querySelectorAll('.links a')].map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim(), ext: a.target === '_blank' })),
@@ -34,7 +35,7 @@ async function start() {
   const [imgs] = await Promise.all([Promise.all(data.map((d) => load(d.img).then((im) => im || (d.best ? load('assets/images/bestproject/best_project.png') : null)))), document.fonts.ready])
   const projTotal = data.filter((d) => !d.best).length, noOf = (d) => (d.best ? 'BEST' : String(d.n).padStart(2, '0'))
   /* logo1.png ... logo5.png: one per project, drawn above the picture. Looked for in assets/, then assets/images/, then the project folder */
-  const logos = await Promise.all(data.map(async (d) => { for (const s of d.best ? ['assets/logobest.png', 'assets/images/logobest.png', 'assets/images/bestproject/logo.png'] : ['assets/logo' + d.n + '.png', 'assets/images/logo' + d.n + '.png', 'assets/images/project' + d.n + '/logo' + d.n + '.png']) { const i = await load(s); if (i) return i } return null }))
+  const logos = await Promise.all(data.map(async (d) => { for (const s of d.best ? ['assets/logobest.png', 'assets/images/logobest.png', 'assets/images/bestproject/logo.png'] : ['assets/logo' + d.n + '.png', 'assets/images/logo' + d.n + '.png', 'assets/images/project' + d.n + '/logo' + d.n + '.png', 'assets/images/project' + d.n + '/logo.png']) { const i = await load(s); if (i) return i } return null }))
   data.forEach((d, i) => { d.logo = logos[i] })
 
   const W = 900, ASPECT = 1.377, H = Math.round(W * ASPECT), MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
@@ -84,17 +85,26 @@ async function start() {
     x.fillStyle = C.card; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'
     x.fillStyle = C.mut; x.font = `500 26px ${MONO}`; x.fillText(d.best ? 'BEST PROJECT' : 'PROJECT', 70, 90)
     x.textAlign = 'right'; x.fillText(d.best ? 'FEATURED' : String(d.n).padStart(2, '0') + ' / ' + String(projTotal).padStart(2, '0'), W - 70, 90); x.textAlign = 'left'
-    x.fillStyle = C.acc; let big = d.best ? 190 : 260, bigT = d.best ? 'BEST' : String(d.n).padStart(2, '0')
+    x.fillStyle = C.acc; let big = d.best ? 120 : 150, bigT = d.best ? 'BEST' : String(d.n).padStart(2, '0')
     x.font = `${head.w} ${big}px ${head.f}`; while (x.measureText(bigT).width > W - 120 && big > 80) { big -= 6; x.font = `${head.w} ${big}px ${head.f}` }
-    x.fillText(bigT, 56, 345)
-    let size = 92; const title = d.title.toUpperCase(), words = title.split(' ')
+    x.fillText(bigT, 60, 220)
+    let size = 70; const title = d.title.toUpperCase(), words = title.split(' ')
     const fits = () => { x.font = `${head.w} ${size}px ${head.f}`; return lines(x, title, W - 140) <= 2 && Math.max(...words.map((w) => x.measureText(w).width)) <= W - 140 }
     while (!fits() && size > 44) size -= 4
-    x.fillStyle = C.fg; let y = wrap(x, title, 70, 450, W - 140, size * 1.04)
+    x.fillStyle = C.fg; let y = wrap(x, title, 70, 312, W - 140, size * 1.04)
     x.fillStyle = C.rule; x.fillRect(70, y + 4, W - 140, 2)
-    x.fillStyle = C.mut; x.font = `400 32px ${body.f}`; wrap(x, d.text, 70, y + 62, W - 140, 46)
+    /* description, the problem it solves and my role: shrink the type until all of it fits above the buttons */
+    const blocks = [{ k: '', t: d.text }, { k: 'PROBLEM SOLVED', t: d.problem }, { k: 'MY ROLE', t: d.role }].filter((b) => b.t)
+    const top = y + 62, room = H - 300 - top
+    const need = (fs) => { x.font = `400 ${fs}px ${body.f}`; return blocks.reduce((a, b) => a + lines(x, b.t, W - 140) * fs * 1.38 + (b.k ? fs * 1.0 : 0) + fs * 0.45, 0) }
+    let fs = 38; while (need(fs) > room && fs > 24) fs -= 1
+    let ty = top
+    blocks.forEach((b) => {
+      if (b.k) { x.fillStyle = C.acc; x.font = `600 ${Math.round(fs * 0.8)}px ${MONO}`; x.fillText(b.k, 70, ty); ty += fs * 1.0 }
+      x.fillStyle = C.mut; x.font = `400 ${fs}px ${body.f}`; ty = wrap(x, b.t, 70, ty, W - 140, fs * 1.38) + fs * 0.45
+    })
     /* the buttons are drawn here, and work like links (see zoneAt below) */
-    d.zones = []; const by = H - 300, bh = 76; let bx = 70
+    d.zones = []; const by = H - 270, bh = 76; let bx = 70
     if (d.links.length) {
       d.links.forEach((l, i) => {
         const off = !l.href || l.href === '#'
@@ -107,7 +117,7 @@ async function start() {
         bx += w + 20
       })
     } else { x.fillStyle = C.mut; x.font = `400 30px ${body.f}`; x.fillText('Not public yet', 70, by + 50) }
-    d.icons.forEach((ic, i) => { x.save(); x.translate(70 + i * 86, H - 190); x.scale(54 / 24, 54 / 24); x.fillStyle = C.fg; x.fill(new Path2D(ic.d)); x.restore() })
+    d.icons.forEach((ic, i) => { x.save(); x.translate(70 + i * 86, H - 170); x.scale(54 / 24, 54 / 24); x.fillStyle = C.fg; x.fill(new Path2D(ic.d)); x.restore() })
     x.fillStyle = C.mut; x.font = `500 24px ${MONO}`; x.fillText('LEVY WORKS', 70, H - 60)
     return c
   }
@@ -407,7 +417,7 @@ async function start() {
   }
   const enlarge = (d, trigger) => {
     const i = data.indexOf(d); if (i < 0 || !imgs[i]) return
-    openProjectViewer({ n: d.n, total: projTotal, tag: d.best ? 'Best project' : null, title: d.title, text: d.text, icons: d.icons, links: d.links, first: imgs[i], shots: d.shots, trigger })
+    openProjectViewer({ n: d.n, total: projTotal, tag: d.best ? 'Best project' : null, title: d.title, text: d.text, problem: d.problem, role: d.role, icons: d.icons, links: d.links, first: imgs[i], shots: d.shots, trigger })
   }
   cap.addEventListener('click', (e) => { if (e.target.closest('.enl')) enlarge(data[shown - 1], e.target.closest('.enl')) })
   host.addEventListener('pointerdown', (e) => { if (zoneAt(e.clientX, e.clientY) || shotAt(e.clientX, e.clientY)) { e.stopPropagation(); e.preventDefault() } }, true)
