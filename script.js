@@ -22,9 +22,18 @@ document.querySelectorAll('.mark').forEach(m=>{const n=[...m.dataset.name],N=n.l
     g.style.setProperty('--fx',((i-c)*(84/Math.max(1,N-1))).toFixed(3));      /* footer: where each letter slides in from (vw) */
     g.style.setProperty('--s0',(1.2+(c?Math.abs(i-c)/c:0)).toFixed(3));       /* footer: starting streak length */
     k.className='m-mark__ink';k.dataset.glyph=ch;k.textContent=ch;g.appendChild(k);m.appendChild(g)})});
-const fit=()=>document.querySelectorAll('.mark').forEach(m=>{const p=m.parentElement,cs=getComputedStyle(p),w=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  m.style.fontSize='400px';const s=[...m.children].reduce((a,g)=>a+g.offsetWidth,0);m.style.fontSize=(400*w*.97/s)+'px'});
-fit();document.fonts.ready.then(fit);document.fonts.addEventListener('loadingdone',fit);addEventListener('resize',fit);
+/* fit the name to its box: all reads first, then all writes (one layout, not one per letter); the intro starts only after the font is in, so it never jumps */
+let fitW=-1;
+const fit=(force)=>{const ms=[...document.querySelectorAll('.mark')],w0=innerWidth;if(!force&&w0===fitW)return;fitW=w0;
+  const box=ms.map(m=>{const p=m.parentElement,cs=getComputedStyle(p);return p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)});
+  ms.forEach(m=>{m.style.fontSize='400px'});
+  const sw=ms.map(m=>[...m.children].reduce((a,g)=>a+g.offsetWidth,0));
+  ms.forEach((m,i)=>{m.style.fontSize=(400*box[i]*.97/sw[i])+'px'})};
+let fq=0;const refit=(force)=>{cancelAnimationFrame(fq);fq=requestAnimationFrame(()=>fit(force))};
+fit(true);
+{let went=false;const go=()=>{if(went)return;went=true;fit(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const h=document.getElementById('hero');h&&h.classList.add('name-go')}))};
+ document.fonts.ready.then(go);setTimeout(go,1500)}
+document.fonts.addEventListener('loadingdone',()=>refit(true));addEventListener('resize',()=>refit(false));
 /* pause the echo sway while the hero is off screen */
 const heroEl=$('#hero');if(heroEl&&'IntersectionObserver' in window)new IntersectionObserver(([e])=>heroEl.toggleAttribute('data-paused',!e.isIntersecting)).observe(heroEl);
 /* starfield + cursor glow (dark mode only) */
@@ -103,9 +112,14 @@ const PY=[0,52,14,64,6,46],F=[];let vw=innerWidth,vh=innerHeight,amp=1,tk=0,last
 const meas=()=>{vw=document.documentElement.clientWidth;vh=innerHeight;amp=vw>=1180?1:.5;
   F.forEach(k=>{const r=k.slot.getBoundingClientRect();if(!r.width)return;k.r=r.width/2;k.hx=r.left+r.width/2+scrollX;k.hy=r.top+r.height/2+scrollY})};
 const hit=(k,s)=>{const t=performance.now();if(s>380&&t-lastHit>70){lastHit=t;click(Math.min(.55,s/2600))}};
+/* phones/tablets: the keycaps hold still while the page is scrolling (only their position follows the page), and drift again once the scroll stops.
+   Their float clock (vt) is frozen during the scroll, so they resume exactly where they were, without a jump. */
+const MOB=matchMedia('(max-width:899px), (pointer:coarse)').matches;let vt=0,lastScr=-1e9;
+if(MOB)addEventListener('scroll',()=>{lastScr=performance.now()},{passive:true});
 function frame(now){
-  const dt=Math.min(.033,(now-last)/1000),t=now/1000,sx=scrollX,sy=scrollY;last=now;
-  if(!(tk++%20))meas();
+  const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=MOB&&now-lastScr<200;last=now;
+  if(!calm)vt+=dt;const t=MOB?vt:now/1000;
+  if(!calm&&!(tk++%20))meas();
   let busy=near;
   for(const k of F){
     let ox=0,oy=0;
@@ -116,6 +130,7 @@ function frame(now){
     if(!k.drag&&k.free>0)k.free-=dt;
     const act=k.drag||k.free>0;let snapped=false;
     if(k.drag){k.vx=k.vy=0}
+    else if(calm&&!act){k.vx=k.vy=0;snapped=true}                 /* scrolling: hold still */
     else if(!act&&tsc===0&&k.sc<.05){k.x=k.tx;k.y=k.ty;k.vx=k.vy=0;snapped=true}
     else{const pull=k.free>0?Math.max(0,1-k.free/1.2):1,kk=7*pull,c=.35+2.55*pull;
       k.vx+=(kk*(k.tx-k.x)-c*k.vx)*dt;k.vy+=(kk*(k.ty-k.y)-c*k.vy)*dt;
@@ -125,12 +140,12 @@ function frame(now){
       const bl=sx+k.r,br=sx+vw-k.r,bt=sy+60+k.r,bb=sy+vh-k.r;
       if(k.x<bl){k.x=bl;if(k.vx<0){hit(k,-k.vx);k.vx*=-.8;k.w+=k.vy*.06}}else if(k.x>br){k.x=br;if(k.vx>0){hit(k,k.vx);k.vx*=-.8;k.w-=k.vy*.06}}
       if(k.y<bt){k.y=bt;if(k.vy<0){hit(k,-k.vy);k.vy*=-.8;k.w-=k.vx*.06}}else if(k.y>bb){k.y=bb;if(k.vy>0){hit(k,k.vy);k.vy*=-.8;k.w+=k.vx*.06}}}
-    k.w+=((k.drag?k.bw+k.vx*0:k.bw)-k.w)*Math.min(1,dt*.7);k.a+=k.w*dt;
+    if(!(calm&&!act)){k.w+=((k.drag?k.bw+k.vx*0:k.bw)-k.w)*Math.min(1,dt*.7);k.a+=k.w*dt}
     k.sc+=((act?1:tsc)-k.sc)*Math.min(1,dt*9);
     if(act||k.sc>.01)busy=true}
   /* key vs key (only when one of them is flying or held) */
   for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];
-    if(a.sc<.3||b.sc<.3)continue;
+    if(a.sc<.3||b.sc<.3||(calm&&!(a.free>0||a.drag||b.free>0||b.drag)))continue;
     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.92;if(d>=m*(a.free>0||a.drag||b.free>0||b.drag?1:1.25)||!d)continue;
     if(!(a.free>0||a.drag||b.free>0||b.drag)){const f=(m*1.25-d)*14*.033,nx=dx/d,ny=dy/d;a.vx-=nx*f;a.vy-=ny*f;b.vx+=nx*f;b.vy+=ny*f;continue}
     const nx=dx/d,ny=dy/d,ov=m-d,am=a.drag?0:1,bm=b.drag?0:1,tm=am+bm;if(!tm)continue;
@@ -262,6 +277,12 @@ const FX={
   /* hinge pop */
   pop(el,d){const a=[...el.children];utils.set(a,{scale:0});seen(el);
     animate(a,{scale:[{to:1.25,duration:220,ease:'out(3)'},{to:1,duration:380,ease:'outElastic(1, 0.6)'}],delay:stagger(60,{start:d+120}),onComplete:()=>clear(a,'transform')})},
+  /* the resume sheet prints out top to bottom, its lines write in one by one, then the PDF tag pops */
+  paper(el,d){const pp=el.querySelector('.pp'),ln=pp?[...pp.children]:[],tag=el.querySelector('.pp-tag');if(!pp){seen(el);return}
+    utils.set(pp,{clipPath:'inset(-20% -20% 100% -20%)'});utils.set(ln,{opacity:0,y:8});tag&&utils.set(tag,{scale:0,opacity:0});seen(el);
+    animate(pp,{clipPath:'inset(-20% -20% -20% -20%)',duration:1300,delay:d,ease:'inOutQuart',onComplete:()=>clear([pp],'clip-path')});
+    animate(ln,{opacity:1,y:0,duration:600,ease:'outCubic',delay:stagger(110,{start:d+350}),onComplete:()=>clear(ln,'transform','opacity')});
+    tag&&animate(tag,{scale:[{to:1.2,duration:220,ease:'out(3)'},{to:1,duration:380,ease:'outElastic(1, 0.6)'}],opacity:{to:1,duration:120},delay:d+1300,onComplete:()=>clear([tag],'transform','opacity')})},
   /* frame opens from the middle */
   frame(el,d){utils.set(el,{clipPath:'inset(0% 50% 0% 50%)'});seen(el);
     animate(el,{clipPath:'inset(0% 0% 0% 0%)',duration:1300,delay:d,ease:'inOutQuart',onComplete:()=>clear([el],'clip-path')})}

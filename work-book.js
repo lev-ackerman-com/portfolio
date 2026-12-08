@@ -300,6 +300,18 @@ async function start() {
     if (turn(dir)) e.preventDefault(); else touchDone = false
   }, { passive: false })
 
+  /* swipe left / right anywhere on the section = next / previous page (phones and tablets); fires as soon as the finger has moved far enough */
+  let sx = 0, sy = 0, sdone = true
+  sec.addEventListener('touchstart', (e) => {
+    sdone = !!e.target.closest('button, a, input') || book.turning
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY
+  }, { passive: true })
+  sec.addEventListener('touchmove', (e) => {
+    if (sdone || off || !pinned()) return
+    const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) { sdone = true; turn(dx < 0 ? 1 : -1) }
+  }, { passive: true })
+
   /* next button: click = next page (on the last page: reveal "Best project"); the ring fills with scroll progress */
   const nextBtn = sec.querySelector('.booknext')
   const nextTxt = nextBtn && nextBtn.querySelector('.bn-t')
@@ -309,6 +321,8 @@ async function start() {
     const p = progress(), revealed = !!(best && best.classList.contains('on')) || (p > REVEAL_AT && posNow() === maxPos())
     nextBtn.classList.toggle('on', pinned() && p < 1 && !revealed)
     const last = posNow() === maxPos()
+    const hint = sec.querySelector('.bookscroll')                           /* bouncing mouse: the book is finished, keep scrolling */
+    if (hint) hint.classList.toggle('on', pinned() && p < 1 && last && !(best && best.classList.contains('on')))
     nextBtn.classList.toggle('last', last)
     const label = last ? 'Play' : 'Next'
     if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Go to Play' : 'Next page') }

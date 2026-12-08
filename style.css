@@ -35,8 +35,9 @@ h2{font-size:clamp(2.6rem,9vw,7rem);margin-bottom:3rem;width:fit-content}
   text-shadow:0 calc(var(--mark-streak)*.16em) 0 color-mix(in srgb,var(--fg) 60%,transparent),0 calc(var(--mark-streak)*.32em) 0 color-mix(in srgb,var(--fg) 38%,transparent),0 calc(var(--mark-streak)*.48em) 0 color-mix(in srgb,var(--fg) 22%,transparent),0 calc(var(--mark-streak)*.64em) 0 color-mix(in srgb,var(--fg) 10%,transparent)}
 .m-mark__ink::after{content:"";position:absolute;left:-.12em;right:-.04em;top:var(--mark-cut);height:.045em;background:var(--bg)}
 @media (prefers-reduced-motion:no-preference){
-  #hero .m-mark__ink{animation:hero-rise .8s cubic-bezier(.2,.75,.15,1) backwards;animation-delay:calc(var(--hero-i,0)*50ms)}
-  #hero .m-mark__ink::before{animation:hero-sway 4.6s ease-in-out infinite alternate}
+  #hero:not(.name-go) .m-mark__glyph{visibility:hidden}
+  #hero.name-go .m-mark__ink{animation:hero-rise .8s cubic-bezier(.2,.75,.15,1) backwards;animation-delay:calc(var(--hero-i,0)*50ms);will-change:transform}
+  #hero.name-go .m-mark__ink::before{animation:hero-sway 4.6s ease-in-out 1.6s infinite alternate both}
   #hero[data-paused] .m-mark__ink::before{animation-play-state:paused}
 }
 @keyframes hero-rise{from{transform:translateY(.42em);clip-path:inset(0 -30% 100% -30%)}to{transform:none;clip-path:inset(-20% -30% -60% -30%)}}
@@ -712,8 +713,6 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 .pp-tag{position:absolute;right:-.6rem;bottom:1rem;z-index:1;padding:.35rem .8rem;border-radius:999px;background:var(--acc);color:var(--bg);font:600 .72rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 6px 16px -6px rgb(0 0 0/.5)}
 .rb-paper:hover,.rb-paper:focus-visible{transform:rotate(0) translateY(-6px)}
 .rb-paper:focus-visible{outline:2px solid var(--acc);outline-offset:6px}
-@media (prefers-reduced-motion:no-preference){.rb-info,.rb-paper{animation:rb-in .9s .35s cubic-bezier(.2,.75,.15,1) backwards}.rb-paper{animation-delay:.5s}}
-@keyframes rb-in{from{opacity:0;translate:0 24px}}
 @media(max-width:820px){.rbar{grid-template-columns:1fr}.rb-paper{width:min(78%,260px);justify-self:start;margin:.6rem 0 0 .4rem}.rb-facts div{flex-direction:column;gap:.1rem}.rb-facts dd{text-align:left}}
 
 /* ===== skills, grouped ===== */
@@ -748,3 +747,28 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 @media(max-width:600px){.deal{max-width:none}}
 /* phones: keep the project buttons clear of the prev / next arrows */
 @media(max-width:899px){.has-book .bookside{margin-bottom:3.6rem}}
+
+/* ===== phones: tabs centred above the book, arrows on the sides of the book, scroll hint ===== */
+@media(max-width:899px){
+  .whead{flex-direction:column;align-items:center;gap:.7rem;margin-bottom:.6rem}
+  .whead h2{text-align:center}
+  .wtabs{justify-content:center;padding-bottom:0}
+  .has-book .bookside{margin-bottom:0}
+  .has-book .bookprev,.has-book .booknext{top:46%;bottom:auto;flex-direction:column}
+  .has-book .bookprev{left:calc(var(--pad) * .35);translate:-8px -50%}
+  .has-book .booknext{right:calc(var(--pad) * .35);translate:8px -50%}
+  .has-book .bookprev.on,.has-book .booknext.on{translate:0 -50%}
+  .bookprev .bn-r,.booknext .bn-r{width:2.6rem;height:2.6rem;background:rgb(0 0 0/.38);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+}
+.bookscroll{position:absolute;left:50%;bottom:2.7rem;translate:-50% 0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:.35rem;color:#f1e9d6;pointer-events:none;opacity:0;transition:opacity .4s}
+.bookscroll.on{opacity:1;animation:bsj 1.5s ease-in-out infinite}
+.bookscroll span{position:relative;display:block;width:1.5rem;height:2.4rem;border:2px solid currentColor;border-radius:999px}
+.bookscroll i{position:absolute;left:50%;top:.45rem;width:.28rem;height:.55rem;margin-left:-.14rem;border-radius:3px;background:currentColor;animation:bsw 1.5s ease-in-out infinite}
+.bookscroll em{font:500 .68rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;font-style:normal}
+@keyframes bsj{50%{translate:-50% 9px}}
+@keyframes bsw{0%{opacity:0;translate:0 0}30%{opacity:1}100%{opacity:0;translate:0 .75rem}}
+@media(prefers-reduced-motion:reduce){.bookscroll.on,.bookscroll i{animation:none}}
+
+.has-book .sticky{touch-action:pan-y}
+/* touch screens: the message is typed on the 3D keys (no phone keyboard), so say so */
+@media (pointer:coarse){#play .kb-out:empty::before{content:"Tap the keys below…"}}

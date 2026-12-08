@@ -3,7 +3,7 @@
    with the pointer dropping energy into the field. Here it is rewritten as a tiny dependency-free WebGL2 layer that only shades the
    page background (highlights + soft shadows of the water surface), so text and layout are never distorted.
    Optimised: low-res simulation (~3 CSS px per cell), fixed 60 Hz timestep, half-float textures, and the loop sleeps when the water is calm. */
-(() => {
+const boot = () => {
   const canvas = document.getElementById('fluid')
   if (!canvas || matchMedia('(prefers-reduced-motion:reduce)').matches) return
   /* phones/tablets: no cursor to make ripples, and a full-screen WebGL layer makes scrolling lag, so skip it */
@@ -142,4 +142,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() })
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { resize(); wake() }, 150) })
   resize()
-})()
+}
+/* start after the page and the name intro are done */
+const later = () => setTimeout(boot, 1800)
+document.readyState === 'complete' ? later() : addEventListener('load', later)

@@ -1,13 +1,17 @@
 /* Real-time 3D keyboard on the GPU (three.js), using the keycap model from the 3D portfolio (assets/keyboard/keycaps.glb).
    The flat keyboard built by script.js stays in the page as the logic layer: clicks on the 3D keys are forwarded to it,
    and its pressed state (physical keyboard, mouse, touch) is mirrored here. If WebGL or the model fails, the flat keyboard stays visible. */
-import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 ;(async () => {
   const wrap = document.getElementById('kbwrap'), kb = document.getElementById('kb'), root = document.documentElement
   if (!wrap || !kb || !kb.querySelector('.k')) return
+  /* wait until the keyboard is close to the screen, then load three.js + the model (keeps the first load light) */
+  await new Promise((res) => { const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); res() } }, { rootMargin: '1500px' }); io.observe(wrap) })
+  let THREE, GLTFLoader, RoomEnvironment
+  try {
+    const [t, g, r] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/environments/RoomEnvironment.js')])
+    THREE = t; GLTFLoader = g.GLTFLoader; RoomEnvironment = r.RoomEnvironment
+  } catch (e) { return }
   let renderer
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }) } catch (e) { return }
   let gltf
