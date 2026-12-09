@@ -102,8 +102,11 @@ const click=(v=1)=>{if(mute)return;try{ac=ac||new(window.AudioContext||window.we
 const sk={};document.querySelectorAll('.deal li').forEach(li=>{sk[li.querySelector('span').textContent.trim()]=li});
 const stage=$('.kb-stage'),fly=document.createElement('div');fly.className='fly';document.body.appendChild(fly);
 const rnd=(a,b)=>a+Math.random()*(b-a),sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+/* phones / tablets: just 5 keycaps (lighter, calmer). Kotlin has no logo in the skills grid, so its keycap logo is made here. */
+const MOB=matchMedia('(max-width:899px), (pointer:coarse)').matches;
+sk.Kotlin=(()=>{const l=document.createElement('li');l.style.setProperty('--c','#7F52FF');l.innerHTML='<svg viewBox="0 0 24 24" role="img" aria-label="Kotlin"><path d="M24 24H0V0h24L12 12Z"/></svg>';return l})();
 const PY=[0,52,14,64,6,46],F=[];let vw=innerWidth,vh=innerHeight,amp=1,tk=0,last=0,running=false,near=false,lastHit=0;
-[['#fl-l',['JavaScript','TypeScript','React','HTML','CSS','Tailwind']],['#fl-r',['Node.js','Git','GitHub','Python','MySQL']]].forEach(([sel,names])=>{
+(MOB?[['#fl-l',['HTML','CSS','JavaScript']],['#fl-r',['Kotlin','Node.js']]]:[['#fl-l',['JavaScript','TypeScript','React','HTML','CSS','Tailwind']],['#fl-r',['Node.js','Git','GitHub','Python','MySQL']]]).forEach(([sel,names])=>{
   const box=$(sel);if(!box)return;
   names.forEach((n,i)=>{const li=sk[n];if(!li)return;
     const slot=document.createElement('div');slot.className='fs';slot.style.setProperty('--y',PY[i]+'px');box.appendChild(slot);
@@ -115,15 +118,16 @@ const PY=[0,52,14,64,6,46],F=[];let vw=innerWidth,vh=innerHeight,amp=1,tk=0,last
     F.push({n,el,rot,b,slot,r:28,x:0,y:0,vx:0,vy:0,a:rnd(-25,25),w:0,bw:RM?0:(Math.random()<.5?-1:1)*rnd(4,12),sc:0,tx:0,ty:0,hx:0,hy:0,free:0,drag:false,moved:false,init:false,
       ax:rnd(.9,1.5),ay:rnd(.9,1.5),f1:rnd(.3,.6),f2:rnd(.5,.9),f3:rnd(.3,.6),f4:rnd(.5,.9),p1:rnd(0,6.3),p2:rnd(0,6.3),p3:rnd(0,6.3),p4:rnd(0,6.3),hist:[],gx:0,gy:0,sx:0,sy:0})})});
 const meas=()=>{vw=document.documentElement.clientWidth;vh=innerHeight;amp=vw>=1180?1:.5;
-  F.forEach(k=>{const r=k.slot.getBoundingClientRect();if(!r.width)return;k.r=r.width/2;k.hx=r.left+r.width/2+scrollX;k.hy=r.top+r.height/2+scrollY})};
+  F.forEach(k=>{const r=k.slot.getBoundingClientRect();if(!r.width)return;k.r=r.width/2;const nx=r.left+r.width/2+scrollX,ny=r.top+r.height/2+scrollY;
+    if(k.init&&!k.drag&&!(k.free>0)&&(Math.abs(nx-k.hx)>.5||Math.abs(ny-k.hy)>.5)){k.x+=nx-k.hx;k.y+=ny-k.hy}   /* the page moved under it: move with it, no fall */
+    k.hx=nx;k.hy=ny})};
 const hit=(k,s)=>{const t=performance.now();if(s>380&&t-lastHit>70){lastHit=t;click(Math.min(.55,s/2600))}};
 /* phones/tablets: the keycaps hold still while the page is scrolling (only their position follows the page), and drift again once the scroll stops.
    Their float clock (vt) is frozen during the scroll, so they resume exactly where they were, without a jump. */
-const MOB=matchMedia('(max-width:899px), (pointer:coarse)').matches;let vt=0,lastScr=-1e9;
-if(MOB)addEventListener('scroll',()=>{lastScr=performance.now()},{passive:true});
+let vt=0;
 function frame(now){
-  if(MOB&&now-last<30){requestAnimationFrame(frame);return}                 /* phones: ~30 fps is plenty for floating keys */
-  const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=MOB&&now-lastScr<200;last=now;
+  if(MOB&&now-last<14){requestAnimationFrame(frame);return}                 /* phones: up to 60 fps */
+  const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=false;last=now;                               /* the keys keep floating while the page scrolls */
   if(calm&&!F.some(k=>k.drag||k.free>0)){requestAnimationFrame(frame);return}  /* scrolling: touch nothing, the browser scrolls the keys with the page */
   if(!calm)vt+=dt;const t=MOB?vt:now/1000;
   if(!calm&&!(tk++%20))meas();
@@ -169,7 +173,7 @@ function frame(now){
     k.rot.style.transform=`rotate(${k.a.toFixed(1)}deg) scale(${k.sc.toFixed(3)})`}
   if(busy)requestAnimationFrame(frame);else running=false}
 function wake(){F.forEach(k=>{if(k.sc<.05&&!k.drag&&k.free<=0)k.init=false});if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
-meas();addEventListener('resize',()=>{meas();wake()});document.fonts.ready.then(()=>{meas();wake()});
+meas();addEventListener('resize',()=>{meas();wake()});if(window.ResizeObserver)new ResizeObserver(()=>meas()).observe(document.body);document.fonts.ready.then(()=>{meas();wake()});
 new IntersectionObserver(es=>{near=es[0].isIntersecting;if(near)wake()},{rootMargin:'200px'}).observe(stage);
 F.forEach(k=>{
   k.b.addEventListener('pointerdown',e=>{if(e.button>0)return;k.b.setPointerCapture(e.pointerId);

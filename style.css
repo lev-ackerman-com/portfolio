@@ -685,7 +685,8 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 .bookprev:hover .bn-arrow{translate:-3px 0}
 .bookprev:hover .bn-t{color:var(--fg)}
 .bookprev:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:2rem}
-.bookprev .bn-fill{stroke-dashoffset:1}
+/* the Prev ring fills like the Next ring, but runs the other way round (counter-clockwise) */
+.bookprev .bn-ring{scale:-1 1}
 @media(max-width:899px){
   .wtab,.wclose{width:1.9rem;height:1.9rem;font-size:.75rem}.wtabs{gap:.3rem}.wclose{margin-left:.3rem}
   .has-book .bookprev{top:auto;bottom:2.6rem;flex-direction:row;translate:0 10px}
@@ -804,4 +805,5 @@ header #bar{position:absolute;left:0;right:0;top:auto;bottom:-1px;height:3px;z-i
   .has-book .bookclose.on{opacity:1;translate:-50% 0;pointer-events:auto}
   .has-book .bookclose:hover,.has-book .bookclose:active{background:var(--fg);color:var(--bg)}
   .bookclose:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  #work .bookscroll{bottom:auto;top:var(--cb,60%)}
 }

@@ -297,7 +297,9 @@ async function start() {
     const lockedNow = inside()
     sec.classList.toggle('mlock', lockedNow)                       /* CSS: touch-action:none while locked */
     if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1)
-    if (closeBook) { const b = host.getBoundingClientRect(), s = sticky.getBoundingClientRect(); closeBook.style.setProperty('--cb', Math.round(b.bottom - s.top - closeBook.offsetHeight - 6) + 'px') }   /* sits right under the book, not at the bottom of the section */
+    { const b = host.getBoundingClientRect(), s = sticky.getBoundingClientRect(), base = b.bottom - s.top - 6    /* both the Close book button and the bouncing mouse sit right under the book, clear of the project buttons */
+      if (closeBook) closeBook.style.setProperty('--cb', Math.round(base - closeBook.offsetHeight) + 'px')
+      if (hint) hint.style.setProperty('--cb', Math.round(base - hint.offsetHeight) + 'px') }   /* sits right under the book, not at the bottom of the section */
     /* bouncing mouse: shown after "Close book" (the page is free to scroll again) on phones */
     if (hint && !spread()) hint.classList.toggle('on', off && offMode === 'x' && sec.getBoundingClientRect().top <= hh() + 2 && sec.getBoundingClientRect().bottom > innerHeight * 0.6)
   }
@@ -350,6 +352,7 @@ async function start() {
     if (!prevBtn) return
     const atEnd = !!(best && best.classList.contains('on'))
     prevBtn.classList.toggle('on', pinned() && progress() < 1 && posNow() > 0 && !atEnd)
+    prevBtn.style.setProperty('--p', Math.min(1, progress() / REVEAL_AT).toFixed(3))      /* the ring fills with the reading progress, same as Next */
   }
   const updateTabs = () => { const p = projectNow(); tabs.forEach((t) => t.classList.toggle('on', +t.dataset.go + 1 === p)) }
   if (prevBtn) {
