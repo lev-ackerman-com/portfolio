@@ -166,10 +166,10 @@ footer{position:relative;z-index:1}
 .kb-wrap{width:100%;max-width:1000px;margin:0 auto;border-radius:24px}
 .kb-wrap:focus{outline:none}.kb-wrap:focus .kb-bar,.kb-wrap:focus-visible .kb-bar{border-color:var(--acc)}
 .kb-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid var(--rule);border-radius:14px;background:color-mix(in srgb,var(--card) 80%,transparent);padding:.5rem .6rem .5rem 1rem;margin-bottom:1.6rem;font:500 .95rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.kb-out{white-space:pre;overflow:hidden;min-height:1.5em;line-height:1.5}
-.kb-out:empty::before{content:"Type a message…";color:var(--mut)}
-.kb-out::after{content:"";display:inline-block;width:.55ch;height:1.1em;margin-left:2px;vertical-align:-.2em;background:var(--acc);animation:blink 1s steps(1) infinite}
-.kb-wrap:not(:focus) .kb-out::after{display:none}
+.kb-out{display:block;min-width:0;border:0;background:transparent;color:var(--fg);font:inherit;outline:none;padding:.35rem 0;line-height:1.5;caret-color:var(--acc)}
+.kb-out::placeholder{color:var(--mut);opacity:1}
+.kb-wrap:focus-within .kb-bar{border-color:var(--acc)}
+@media (pointer:coarse){.kb-out,.kb-who input{font-size:16px}}
 @keyframes blink{50%{opacity:0}}
 #kbmute{flex:none;padding:0;display:grid;place-items:center;background:none;border:1px solid var(--rule);border-radius:999px;width:2rem;height:2rem;cursor:pointer;color:var(--fg)}
 .kb{--g:.36rem;padding:1.1rem;border-radius:22px;background:color-mix(in srgb,var(--fg) 7%,var(--bg));border:1px solid var(--rule);box-shadow:0 7px 0 color-mix(in srgb,var(--fg) 15%,var(--bg)),0 36px 40px -22px rgb(0 0 0/.5);transform:perspective(1300px) rotateX(var(--tx)) rotateY(var(--ry,0deg)) rotateZ(var(--rz,-4deg));transform-origin:50% 55%;user-select:none;-webkit-user-select:none}
@@ -771,4 +771,3 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 
 .has-book .sticky{touch-action:pan-y}
 /* touch screens: the message is typed on the 3D keys (no phone keyboard), so say so */
-@media (pointer:coarse){#play .kb-out:empty::before{content:"Tap the keys below…"}}

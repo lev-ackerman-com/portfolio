@@ -80,8 +80,13 @@ rows.forEach(r=>{const row=document.createElement('div');row.className='kr';
   kbEl.appendChild(row)});
 const press=(c,on)=>{const k=keys[c];if(k)k.classList.toggle('dn',on)};
 let txt='';
-const type=k=>{if(k==='Backspace')txt=txt.slice(0,-1);else if(k==='Enter'){if(txt.trim()){if(dispatchEvent(new CustomEvent('kbsubmit',{detail:txt.trim(),cancelable:true})))txt=''}else txt=''}else if(k.length===1&&txt.length<80)txt+=k;else return;out.textContent=txt.slice(-60)};
-addEventListener('kbrestore',e=>{if(!txt){txt=String(e.detail||'');out.textContent=txt.slice(-60)}});
+const type=k=>{if(k==='Backspace')txt=txt.slice(0,-1);else if(k==='Enter'){if(txt.trim()){if(dispatchEvent(new CustomEvent('kbsubmit',{detail:txt.trim(),cancelable:true})))txt=''}else txt=''}else if(k.length===1&&txt.length<80)txt+=k;else return;setOut()};
+const setOut=()=>{out.value=txt;out.scrollLeft=out.scrollWidth};
+/* the message box is a real input now: the phone's own keyboard opens when you tap it, and it stays in sync with the 3D keys */
+if(matchMedia('(pointer:coarse)').matches)out.placeholder='Tap here, or the keys below\u2026';
+out.addEventListener('input',()=>{txt=out.value.slice(0,80)});
+out.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(!txt.trim()){dispatchEvent(new CustomEvent('kbempty'));return}type('Enter')});
+addEventListener('kbrestore',e=>{if(!txt){txt=String(e.detail||'');setOut()}});
 const sb=$('#kbsend');if(sb)sb.addEventListener('click',()=>{if(!txt.trim()){dispatchEvent(new CustomEvent('kbempty'));return}type('Enter');wrap.focus({preventScroll:true})});
 /* sound: tiny synthesized click, no audio files */
 let ac,mute=false;
@@ -178,7 +183,7 @@ F.forEach(k=>{
     k.vx=vx;k.vy=vy;k.w=vx*.06;k.free=sp<120?.35:1.8+Math.min(2.4,sp/650);wake()};
   k.b.addEventListener('pointerup',up);k.b.addEventListener('pointercancel',up);
   k.b.addEventListener('click',()=>{if(k.moved){k.moved=false;return}
-    click();txt=k.n;out.textContent=txt;k.b.classList.add('dn');setTimeout(()=>k.b.classList.remove('dn'),150);
+    click();txt=k.n;setOut();k.b.classList.add('dn');setTimeout(()=>k.b.classList.remove('dn'),150);
     k.vx+=rnd(-160,160);k.vy-=rnd(180,320);k.w+=rnd(-140,140);wake()})});
 /* physical keyboard: lights up while the keyboard is on screen; only grabs keys once it is clicked */
 let seen=false;new IntersectionObserver(es=>{seen=es[0].isIntersecting},{threshold:.25}).observe(wrap);
@@ -208,7 +213,7 @@ if(cf){
   const bigA=$('#contact a.big');
   /* make the email fill the left column on one line */
   const fitBig=()=>{const w=bigA.parentElement.clientWidth;if(!w)return;bigA.style.fontSize='100px';bigA.style.fontSize=Math.min(104,100*w*.995/bigA.scrollWidth)+'px'};
-  fitBig();document.fonts.ready.then(fitBig);document.fonts.addEventListener('loadingdone',fitBig);addEventListener('resize',fitBig);
+  fitBig();document.fonts.ready.then(fitBig);document.fonts.addEventListener('loadingdone',fitBig);let bw=innerWidth;addEventListener('resize',()=>{if(innerWidth===bw)return;bw=innerWidth;fitBig()});
   document.querySelectorAll('#contact [data-mail]').forEach(el=>{if(el.tagName==='A')el.href='mailto:'+mail;else el.textContent=mail});
   const f={name:cf.elements.name,email:cf.elements.email,msg:cf.elements.message},btn=cf.querySelector('.send'),st=cf.querySelector('.fstatus'),dt=$('#donetxt');
   const rules={name:v=>v.trim().length<2&&'Please tell me your name.',email:v=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())&&'That email doesn\u2019t look right.',msg:v=>v.trim().length<5&&'Write a short message first.'};
@@ -355,7 +360,7 @@ const {animate,utils,svg}=A||{};
 const wm=$('[data-wordmark]');
 if(wm){const W=112,sp=[...wm.querySelectorAll('span')];
   const fitW=()=>{wm.style.fontSize='100px';wm.style.fontStretch=W+'%';const a=wm.scrollWidth,b=wm.parentElement.clientWidth;if(a>0)wm.style.fontSize=(100*b/a*.985)+'px';wm.style.removeProperty('font-stretch')};
-  fitW();document.fonts.ready.then(fitW);addEventListener('resize',fitW);
+  fitW();document.fonts.ready.then(fitW);let ww=innerWidth;addEventListener('resize',()=>{if(innerWidth===ww)return;ww=innerWidth;fitW()});
   if(A&&!RM){
     new IntersectionObserver(([e],o)=>{if(!e.isIntersecting)return;o.disconnect();animate(wm,{fontStretch:['50%',W+'%'],ease:'out(2)',duration:1100,onComplete:()=>wm.style.removeProperty('font-stretch')})},{threshold:.3}).observe(wm);
     if(matchMedia('(hover:hover) and (pointer:fine)').matches){
@@ -376,7 +381,7 @@ addEventListener('scroll',prog,{passive:true});prog();
    Browsers block sound until the visitor interacts, so it starts on the first click/tap/key. The music button pauses it (remembered). */
 (()=>{
 const btn=document.querySelector('#music');if(!btn)return;
-const root=document.documentElement,VOL=.4,
+const root=document.documentElement,VOL=.04,
   lists={light:['song1'],dark:['song2']},
   dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 let mode=dark()?'dark':'light',i=0,playing=false,want=true,fadeT;
@@ -428,8 +433,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
   const dur=Math.min(1500,Math.max(700,Math.abs(dist)*.45)),t0=performance.now();
   const step=n=>{const p=Math.min(1,(n-t0)/dur);scrollTo(0,from+dist*ease(p));if(p<1)raf=requestAnimationFrame(step);else finish()};
   raf=requestAnimationFrame(step);
-  const stop=()=>{cancelAnimationFrame(raf);removeEventListener('wheel',stop);removeEventListener('touchstart',stop)};
-  addEventListener('wheel',stop,{passive:true,once:true});addEventListener('touchstart',stop,{passive:true,once:true});
+  const EV=['wheel','touchstart','keydown','pointerdown'],stop=()=>{cancelAnimationFrame(raf);EV.forEach(v=>removeEventListener(v,stop))};
+  EV.forEach(v=>addEventListener(v,stop,{passive:true}));
 });
 })();
 

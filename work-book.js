@@ -395,11 +395,17 @@ async function start() {
     if (!off) { off = true; offMode = 'nav'; best && best.classList.remove('on') }
     if (offMode === 'nav') wakeAfter()
   }, true)
+  let skipT = 0
   addEventListener('scroll', () => {
     if (!off) return
     if (offMode === 'nav') { wakeAfter(); return }
-    const r = sec.getBoundingClientRect()
-    if (r.bottom < -innerHeight * 0.2 || r.top > innerHeight * 1.2) rearm(false)     /* a real skip (20% beyond the screen edge) */
+    /* wait until the scroll has really stopped: growing the section (and correcting the scroll) in the middle of a fast flick / momentum scroll threw the page back up */
+    clearTimeout(skipT)
+    skipT = setTimeout(() => {
+      if (!off || offMode !== 'x') return
+      const r = sec.getBoundingClientRect()
+      if (r.bottom < -innerHeight * 0.2 || r.top > innerHeight * 1.2) rearm(false)     /* a real skip (20% beyond the screen edge) */
+    }, 220)
   }, { passive: true })
 
   /* the drawn buttons: find which one is under the pointer (spread layout, resting left page) */
