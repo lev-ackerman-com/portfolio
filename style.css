@@ -800,7 +800,7 @@ header #bar{position:absolute;left:0;right:0;top:auto;bottom:-1px;height:3px;z-i
   #work.mlock .sticky{touch-action:none}
   /* the X at the top is replaced by the button at the bottom */
   .has-book .wclose{display:none}
-  .has-book .bookclose{display:inline-flex;align-items:center;justify-content:center;position:absolute;left:50%;bottom:2.5rem;translate:-50% 8px;z-index:6;padding:.6rem 1.3rem;border:1px solid var(--rule);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--fg);font:600 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,translate .35s,background .2s,color .2s}
+  .has-book .bookclose{display:inline-flex;align-items:center;justify-content:center;position:absolute;left:50%;top:var(--cb,60%);translate:-50% 8px;z-index:6;padding:.6rem 1.3rem;border:1px solid var(--rule);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--fg);font:600 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,translate .35s,background .2s,color .2s}
   .has-book .bookclose.on{opacity:1;translate:-50% 0;pointer-events:auto}
   .has-book .bookclose:hover,.has-book .bookclose:active{background:var(--fg);color:var(--bg)}
   .bookclose:focus-visible{outline:2px solid var(--acc);outline-offset:3px}

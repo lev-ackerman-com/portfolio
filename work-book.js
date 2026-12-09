@@ -297,6 +297,7 @@ async function start() {
     const lockedNow = inside()
     sec.classList.toggle('mlock', lockedNow)                       /* CSS: touch-action:none while locked */
     if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1)
+    if (closeBook) { const b = host.getBoundingClientRect(), s = sticky.getBoundingClientRect(); closeBook.style.setProperty('--cb', Math.round(b.bottom - s.top - closeBook.offsetHeight - 6) + 'px') }   /* sits right under the book, not at the bottom of the section */
     /* bouncing mouse: shown after "Close book" (the page is free to scroll again) on phones */
     if (hint && !spread()) hint.classList.toggle('on', off && offMode === 'x' && sec.getBoundingClientRect().top <= hh() + 2 && sec.getBoundingClientRect().bottom > innerHeight * 0.6)
   }
