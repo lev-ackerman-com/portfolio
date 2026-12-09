@@ -38,10 +38,10 @@ document.fonts.addEventListener('loadingdone',()=>refit(true));addEventListener(
 const heroEl=$('#hero');if(heroEl&&'IntersectionObserver' in window)new IntersectionObserver(([e])=>heroEl.toggleAttribute('data-paused',!e.isIntersecting)).observe(heroEl);
 /* starfield + cursor glow (dark mode only) */
 const cv=$('#sky'),cx=cv.getContext('2d'),glow=$('#glow');
-let W,H,S=[],col='255,255,255',M={x:-999,y:-999,nx:0,ny:0};
+const CO=matchMedia('(pointer:coarse)').matches;let W,H,S=[],col='255,255,255',M={x:-999,y:-999,nx:0,ny:0};
 function starColor(){col=getComputedStyle(root).getPropertyValue('--star').trim()}
 function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);starColor();
-  S=Array.from({length:Math.min(150,(W*H/9000)|0)},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*.8+.2,v:Math.random()*.12+.03}))}
+  S=Array.from({length:Math.min(CO?60:150,(W*H/9000)|0)},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*.8+.2,v:Math.random()*.12+.03}))}
 function draw(){
   cx.clearRect(0,0,W,H);if(!isDark())return;const near=[];
   for(const s of S){
@@ -55,9 +55,9 @@ function draw(){
     if(d<110){cx.strokeStyle=`rgba(${col},${.35*(1-d/110)})`;cx.beginPath();cx.moveTo(...near[i]);cx.lineTo(...near[j]);cx.stroke()}
   }
 }
-let raf=0;function loop(){draw();raf=isDark()?requestAnimationFrame(loop):0}
+let raf=0,lt=0;function loop(t=performance.now()){if(CO&&t-lt<32){raf=isDark()?requestAnimationFrame(loop):0;return}lt=t;draw();raf=isDark()?requestAnimationFrame(loop):0}
 const wakeSky=()=>{if(!RM&&!raf&&!document.hidden&&isDark())loop()};
-size();addEventListener('resize',size);
+size();let sw0=innerWidth;addEventListener('resize',()=>{if(innerWidth===sw0)return;sw0=innerWidth;size()});
 if(RM)draw();else{loop();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);raf=0;if(!document.hidden)loop()})}
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;M.x=e.clientX;M.y=e.clientY;M.nx=e.clientX/W-.5;M.ny=e.clientY/H-.5;glow.style.opacity=1;glow.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
 document.addEventListener('pointerleave',()=>{M.x=M.y=-999;glow.style.opacity=0});
@@ -122,7 +122,9 @@ const hit=(k,s)=>{const t=performance.now();if(s>380&&t-lastHit>70){lastHit=t;cl
 const MOB=matchMedia('(max-width:899px), (pointer:coarse)').matches;let vt=0,lastScr=-1e9;
 if(MOB)addEventListener('scroll',()=>{lastScr=performance.now()},{passive:true});
 function frame(now){
+  if(MOB&&now-last<30){requestAnimationFrame(frame);return}                 /* phones: ~30 fps is plenty for floating keys */
   const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=MOB&&now-lastScr<200;last=now;
+  if(calm&&!F.some(k=>k.drag||k.free>0)){requestAnimationFrame(frame);return}  /* scrolling: touch nothing, the browser scrolls the keys with the page */
   if(!calm)vt+=dt;const t=MOB?vt:now/1000;
   if(!calm&&!(tk++%20))meas();
   let busy=near;
@@ -163,7 +165,7 @@ function frame(now){
     k.el.classList.toggle('mv',(k.drag&&k.moved)||k.free>0);
     if(hid){k.el.style.visibility='hidden';continue}
     k.el.style.visibility='visible';
-    k.el.style.transform=`translate3d(${(k.x-sx-k.r).toFixed(1)}px,${(k.y-sy-k.r).toFixed(1)}px,0)`;
+    k.el.style.transform=`translate3d(${(k.x-k.r).toFixed(1)}px,${(k.y-k.r).toFixed(1)}px,0)`;
     k.rot.style.transform=`rotate(${k.a.toFixed(1)}deg) scale(${k.sc.toFixed(3)})`}
   if(busy)requestAnimationFrame(frame);else running=false}
 function wake(){F.forEach(k=>{if(k.sc<.05&&!k.drag&&k.free<=0)k.init=false});if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}

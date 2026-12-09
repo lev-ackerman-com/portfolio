@@ -184,11 +184,11 @@ footer{position:relative;z-index:1}
 .k.acc.dn .cap{background:var(--acc);color:var(--bg);filter:brightness(1.2)}
 .k.hot.dn .cap{background:var(--hot);color:var(--bg);filter:brightness(1.15)}
 @media(max-width:600px){.srf-logo-word{font-size:16px}.srf-logo-mark{width:20px;height:20px}.srf-logo-link{gap:8px}nav{gap:.6rem;flex-wrap:nowrap}nav a{font-size:.68rem;letter-spacing:.04em}.kb{--g:.18rem;padding:.55rem;border-radius:14px;--tx:30deg}.cap{border-radius:.3rem;box-shadow:0 3px 0 color-mix(in srgb,var(--fg) 24%,var(--bg))}.kb-stage{margin-bottom:3rem}}
-/* floating logo keycaps: slots hold the layout, the real keys live in a fixed layer and are moved by script.js */
+/* floating logo keycaps: slots hold the layout, the real keys live in an absolute (page-coordinates) layer so they scroll natively, script.js only floats them */
 .kb-stage,.fly{--fs:3.6rem}
 .fl{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6rem 1.3rem;order:1;padding-top:.6rem}
 .fs{width:var(--fs);height:var(--fs);margin-top:var(--y,0)}
-.fly{position:fixed;inset:0;pointer-events:none;z-index:6}
+.fly{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:6}
 .fk{position:absolute;left:0;top:0;width:var(--fs);height:var(--fs);pointer-events:auto;will-change:transform;visibility:hidden}
 .fkr{width:100%;height:100%;will-change:transform}
 .fk::after{content:attr(data-n);position:absolute;left:50%;top:-1.9rem;translate:-50% 4px;padding:.15rem .6rem;border-radius:999px;background:var(--fg);color:var(--bg);font:500 .75rem/1.4 "DM Sans",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,translate .2s}
@@ -514,7 +514,7 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 .kb-msg.err{color:#e5484d}
 @media(max-width:640px){#play .kb-bar{flex-wrap:wrap}.kb-who{width:100%;border-right:0;padding-right:0;padding-bottom:.4rem;border-bottom:1px solid var(--rule)}.req{right:.7rem}#play .kb-out{flex-basis:50%}}
 
-/* ===== play: the wall, notes in 3D orbit (all classes prefixed wl- / wall-) ===== */
+/* ===== play: the wall, notes as swipeable tickets (all classes prefixed wl- / wall-) ===== */
 .wall-head{max-width:980px;margin:5rem auto 1.2rem;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3rem 1rem}
 .wall-head h3{margin:0;font-size:clamp(1.5rem,3vw,2.1rem);font-weight:600;line-height:1.15}
 .wall-head p{flex-basis:100%;margin:0;color:var(--mut)}
@@ -522,20 +522,33 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 .wall-live::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--mut)}
 .wall-live.on::before{background:#3fb950;animation:ping 2.2s infinite}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgb(63 185 80/.55)}70%,100%{box-shadow:0 0 0 8px rgb(63 185 80/0)}}
-.wl-stage{position:relative;max-width:1240px;height:clamp(480px,50vw,680px);margin:0 auto;perspective:1900px;perspective-origin:50% 34%;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.wl-stage{position:relative;max-width:1240px;height:clamp(390px,46vw,470px);margin:0 auto;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;--th:150px}
 .wl-stage:active{cursor:grabbing}
-.wl-orbit{position:absolute;left:50%;top:52%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
-.wl-guide{position:absolute;left:0;top:0;border:1px dashed color-mix(in srgb,var(--fg) 24%,transparent);border-radius:50%;pointer-events:none;will-change:transform}
-.wl-plate{position:absolute;left:0;top:0;width:var(--pw,270px);visibility:hidden;backface-visibility:hidden;will-change:transform,opacity}
-.wl-card{position:relative;padding:.85rem 1rem 1.05rem;border:1px solid var(--rule);border-radius:.95rem;background:var(--card);backface-visibility:hidden;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent),0 7px 0 color-mix(in srgb,var(--fg) 22%,var(--bg)),0 30px 30px -16px rgb(0 0 0/.45);transition:border-color .25s,box-shadow .3s,opacity .4s}
-.wl-card::before{content:"";position:absolute;inset:.3rem;border-radius:.7rem;border:1px solid var(--rule);opacity:.7;pointer-events:none}
-.wl-plate.hov .wl-card{border-color:var(--acc)}
-.wl-plate.fresh .wl-card{border-color:var(--acc);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent),0 7px 0 color-mix(in srgb,var(--fg) 22%,var(--bg)),0 0 0 4px color-mix(in srgb,var(--acc) 28%,transparent),0 30px 30px -16px rgb(0 0 0/.45)}
-.wl-plate.pending .wl-card{opacity:.6}
-.wl-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
-.wl-tag{min-width:0;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.28rem .65rem;border-radius:.45rem;font:700 .8rem/1.2 "DM Sans",sans-serif;background:hsl(var(--h) 80% 62%);color:#16130e;box-shadow:0 3px 0 hsl(var(--h) 55% 34%)}
+.wl-stage::before,.wl-stage::after{content:"";position:absolute;top:0;bottom:0;width:clamp(24px,8%,110px);z-index:2;pointer-events:none}
+.wl-stage::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.wl-stage::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.wl-orbit{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(1.1rem,2.4vw,1.7rem)}
+.wl-lane{position:relative;flex:none;height:var(--th)}
+.wl-track{position:absolute;left:0;top:0;display:flex;gap:1.2rem;will-change:transform}
+.wl-tk{position:relative;flex:none;display:flex;width:clamp(250px,30vw,340px);height:var(--th);rotate:var(--tilt,0deg);overflow:hidden;border:1px solid var(--rule);border-radius:.95rem;background:var(--card);box-shadow:0 6px 0 color-mix(in srgb,var(--fg) 20%,var(--bg)),0 18px 20px -14px rgb(0 0 0/.4);transition:border-color .25s,opacity .3s}
+@media(hover:hover){.wl-tk:hover{border-color:var(--acc)}}
+.wl-tk.pending{opacity:.6}
+.wl-tk.fresh{border-color:var(--acc);animation:tkpulse 1.6s ease-out 3}
+@keyframes tkpulse{0%{box-shadow:0 6px 0 color-mix(in srgb,var(--fg) 20%,var(--bg)),0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}100%{box-shadow:0 6px 0 color-mix(in srgb,var(--fg) 20%,var(--bg)),0 0 0 14px color-mix(in srgb,var(--acc) 0%,transparent)}}
+.wl-tk.enter{animation:tkenter .95s cubic-bezier(.2,.9,.25,1) var(--ed,0ms) both}
+.wl-tk.fresh.enter{animation:tkenter .95s cubic-bezier(.2,.9,.25,1) var(--ed,0ms) both,tkpulse 1.6s ease-out calc(var(--ed,0ms) + .95s) 3}
+@keyframes tkenter{0%{opacity:0;transform:translateY(-150px) scale(.6) rotate(-12deg)}55%{opacity:1}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wl-tk.enter,.wl-tk.fresh.enter{animation:none}}
+.wl-stub{position:relative;flex:none;width:2.8rem;display:grid;place-items:center;background:hsl(var(--h) 78% 60%);color:#16130e;border-right:2px dashed rgb(0 0 0/.28)}
+.wl-stub::before,.wl-stub::after{content:"";position:absolute;right:-.6rem;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--bg);border:1px solid var(--rule)}
+.wl-stub::before{top:-.6rem}.wl-stub::after{bottom:-.6rem}
+.wl-no{writing-mode:vertical-rl;rotate:180deg;font:700 .85rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em}
+.wl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45rem;padding:.8rem 1rem .7rem 1.1rem}
+.wl-top{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem}
+.wl-tag{min-width:0;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .9rem/1.2 "DM Sans",sans-serif}
 .wl-when{flex:none;font-size:.72rem;color:var(--mut)}
-.wl-text{position:relative;margin:.7rem 0 0;font:500 1rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.wl-text{margin:0;font:500 .98rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wl-bc{margin-top:auto;height:.8rem;opacity:.5;background:repeating-linear-gradient(90deg,var(--fg) 0 var(--bc,2px),transparent var(--bc,2px) calc(var(--bc,2px)*2 + 1px))}
 .wl-hint,.wl-empty{position:absolute;left:0;right:0;margin:0;text-align:center;color:var(--mut);pointer-events:none}
 .wl-hint{bottom:1rem;font-size:.85rem;transition:opacity .6s}
 .wl-hint.off{opacity:0}
@@ -771,3 +784,24 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 
 .has-book .sticky{touch-action:pan-y}
 /* touch screens: the message is typed on the 3D keys (no phone keyboard), so say so */
+/* ===== fix: header pinned on phones + progress bar at the BOTTOM of the header ===== */
+/* the progress line now lives inside <header>, under the logo / nav / sound / theme buttons */
+header #bar{position:absolute;left:0;right:0;top:auto;bottom:-1px;height:3px;z-index:2;pointer-events:none}
+/* phones / tablets: a sticky header jitters while the URL bar collapses; a fixed one stays glued to the top */
+@media (max-width:899px){
+  header{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px)}
+  body{padding-top:var(--hh)}
+}
+
+/* ===== phones: locked book (no scrolling), "Close book" button, bouncing mouse after it ===== */
+.bookclose{display:none}
+@media(max-width:899px){
+  /* while the book is locked the browser may not pan the page at all: swipe left/right, numbers and arrows are used instead */
+  #work.mlock .sticky{touch-action:none}
+  /* the X at the top is replaced by the button at the bottom */
+  .has-book .wclose{display:none}
+  .has-book .bookclose{display:inline-flex;align-items:center;justify-content:center;position:absolute;left:50%;bottom:2.5rem;translate:-50% 8px;z-index:6;padding:.6rem 1.3rem;border:1px solid var(--rule);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--fg);font:600 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,translate .35s,background .2s,color .2s}
+  .has-book .bookclose.on{opacity:1;translate:-50% 0;pointer-events:auto}
+  .has-book .bookclose:hover,.has-book .bookclose:active{background:var(--fg);color:var(--bg)}
+  .bookclose:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+}

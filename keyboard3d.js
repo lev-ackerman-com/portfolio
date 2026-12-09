@@ -13,7 +13,7 @@
     THREE = t; GLTFLoader = g.GLTFLoader; RoomEnvironment = r.RoomEnvironment
   } catch (e) { return }
   let renderer
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }) } catch (e) { return }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: matchMedia('(pointer:coarse)').matches ? 'default' : 'high-performance' }) } catch (e) { return }
   let gltf
   try { gltf = await new GLTFLoader().loadAsync('assets/keyboard/keycaps.glb') } catch (e) { renderer.dispose(); return }
   const capSrc = gltf.scene.getObjectByName('keycap')
@@ -23,7 +23,8 @@
   const canvas = renderer.domElement
   canvas.className = 'kb3d'; canvas.setAttribute('aria-hidden', 'true')
   wrap.appendChild(canvas)
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
+  const COARSE = matchMedia('(pointer:coarse)').matches
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, COARSE ? 1.5 : 2))
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false
   renderer.setClearColor(0x000000, 0)
 
@@ -33,7 +34,7 @@
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200)
   const sun = new THREE.DirectionalLight(0xffffff, 2.2)
   sun.position.set(-7, 12, 6); sun.castShadow = true
-  sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5
+  sun.shadow.mapSize.set(COARSE ? 1024 : 1536, COARSE ? 1024 : 1536); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 9, bottom: -9, near: 1, far: 40 })
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x888888, 0.5))
   const board = new THREE.Group(); scene.add(board)

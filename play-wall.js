@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }
+import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, getCountFromServer }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app = initializeApp({
@@ -44,122 +44,110 @@ if (stage && orbit && nameEl) {
     return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const wrapDeg = d => ((d + 540) % 360) - 180;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const wrapTo = (d, len) => (((d + len / 2) % len) + len) % len - len / 2;      // shortest signed distance on a loop
 
-  /* =====================  3D orbit  ===================== */
-  const ROWS = 3, PER = 8;
-  const ROW_Y = [0, -1, 1];                 // middle ring holds the newest notes
-  const ROW_SPEED = RM ? [0, 0, 0] : [15, -10, 7];   // deg/s, rings counter-rotate
-  const ROW_OP = [1, .78, .78];
-  const ringRot = [0, 110, 230];
-  const guides = [0, 1, 2].map(() => { const g = mk('div', 'wl-guide'); orbit.append(g); return g; });
+  /* =====================  ticket wall  =====================
+     Two lanes of tickets drifting in opposite directions. Swipe / drag to move both (with inertia),
+     hover slows the drift. Each lane is one flex track that loops by repeating its tickets. */
+  const MAX = 24;
+  const lanes = [0, 1].map(i => {
+    const lane = mk('div', 'wl-lane'), track = mk('div', 'wl-track');
+    lane.append(track); orbit.append(lane);
+    return { track, x: 0, seq: 0, dir: i ? -1 : 1, speed: RM ? 0 : (i ? 16 : 24), par: i ? .85 : 1, ids: [] };
+  });
 
-  const items = [];              // everything on screen (including ones flying away)
-  const byId = new Map();
-  let pw = 270, R = 380, rowGap = 165;
-  let slow = 1, boost = 0, snapUntil = 0;
-  let dragging = false, tiltX = 0, tiltY = 0, tX = 0, tY = 0, running = false, onScreen = false, last = 0;
+  const notes = new Map();       // id -> { id, name, text, ms, pending, fresh, els[] }
+  let order = [];                // ids, newest first
+  let lastW = 0, snapUntil = 0, snapWant = 0;
+  let total = 0, ownUntil = 0, cT = 0, docsData = [];     // total = how many notes exist, so the newest is #total and the first ever is #1
+  const numOf = id => { const i = order.indexOf(id); return total > 0 && i >= 0 ? total - i : 0; };
+  const label = id => { const k = numOf(id); return k ? '#' + k : '#…'; };
+  let slow = 1, vel = 0, dragging = false, hov = false, running = false, onScreen = false, last = 0;
 
-  const measure = () => {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    pw = clamp(w * .25, 180, 280);
-    R = pw * 1.18;
-    rowGap = Math.min(pw * .62, (h - 190) / 2);
-    stage.style.setProperty('--pw', pw + 'px');
-    guides.forEach(g => { g.style.width = g.style.height = (R * 2) + 'px'; });
+  const stamp = n => (n.pending ? 'sending…' : ago(n.ms));
+  const refresh = n => n.els.forEach(el => {
+    el.classList.toggle('pending', !!n.pending);
+    el.querySelector('.wl-when').textContent = stamp(n);
+  });
+
+  const ticket = (n, clone) => {
+    const el = mk('article', 'wl-tk');
+    el.style.setProperty('--h', hash(n.name) % 360);
+    el.style.setProperty('--bc', (2 + hash(n.id) % 3) + 'px');
+    el.style.setProperty('--tilt', ((hash(n.id) % 7) - 3) * .45 + 'deg');
+    const stub = mk('div', 'wl-stub'); stub.append(mk('span', 'wl-no', label(n.id)));
+    const body = mk('div', 'wl-body'), top = mk('div', 'wl-top');
+    top.append(mk('span', 'wl-tag', n.name), mk('span', 'wl-when', stamp(n)));
+    body.append(top, mk('p', 'wl-text', n.text), mk('div', 'wl-bc'));   // textContent only: safe from XSS
+    el.append(stub, body);
+    if (n.pending) el.classList.add('pending');
+    if (n.fresh) el.classList.add('fresh');
+    if (n.fresh && performance.now() < n.enterUntil) { el.classList.add('enter'); el.style.setProperty('--ed', n.delay + 'ms'); }   // flies in (after the page has scrolled to the wall for your own note)
+    if (clone) el.setAttribute('aria-hidden', 'true');
+    return el;
   };
-  new ResizeObserver(measure).observe(stage); measure();
 
-  const relayout = order => {
-    for (let r = 0; r < ROWS; r++) {
-      const ids = order.slice(r * PER, (r + 1) * PER), step = 360 / Math.max(ids.length, 6);
-      ids.forEach((id, j) => {
-        const it = byId.get(id); if (!it) return;
-        if (it.row !== r) {                  // changing rings: keep the absolute angle so it glides, no jump
-          if (it.row != null) it.a += ringRot[it.row] - ringRot[r];
-          it.row = r;
-        }
-        it.ta = j * step;
-      });
-    }
+  const rebuild = () => {
+    const w = stage.clientWidth || 1000; lastW = w;
+    notes.forEach(n => { n.els = []; });
+    lanes.forEach((l, li) => {
+      l.track.replaceChildren();
+      l.ids = order.filter((_, i) => i % 2 === li);          // newest goes to lane 1, then they alternate
+      if (!l.ids.length) { l.seq = 0; return; }
+      const add = clone => l.ids.forEach(id => { const n = notes.get(id), el = ticket(n, clone); n.els.push(el); l.track.append(el); });
+      add(false);
+      const lastEl = l.track.lastElementChild, gap = parseFloat(getComputedStyle(l.track).columnGap) || 16;
+      l.seq = lastEl.offsetLeft + lastEl.offsetWidth + gap;   // one full loop, including the gap after the last ticket
+      for (let c = Math.ceil(w / l.seq) + 1; c > 0; c--) add(true);
+    });
+    const first = lanes[0].track.firstElementChild;
+    if (first) snapWant = first.offsetLeft + first.offsetWidth / 2 - w / 2;
   };
 
-  const addItem = (doc, idx, fresh, now) => {
-    const d = doc.data({ serverTimestamps: 'estimate' });
-    const name = String(d.name || 'anon'), text = String(d.text || '');
-    const ms = d.t && d.t.toMillis ? d.t.toMillis() : Date.now();
-    const plate = mk('div', 'wl-plate'), card = mk('div', 'wl-card');
-    plate.style.setProperty('--h', hash(name) % 360);
-    const head = mk('div', 'wl-head'), when = mk('span', 'wl-when');
-    head.append(mk('span', 'wl-tag', name), when);
-    card.append(head, mk('p', 'wl-text', text));    // textContent only: safe from XSS
-    plate.append(card); orbit.append(plate);
-    const it = {
-      id: doc.id, el: plate, when, ms, row: null, a: 0, ta: 0, ry: 0, h: 0, hover: false,
-      enter: RM ? 0 : 1, t0: now + (fresh ? 0 : 250 + idx * 90), leave: -1,
-      ph: Math.random() * 6.28, tilt: (hash(doc.id) % 9 - 4) * .8, flip: Math.random() < .5 ? -1 : 1
-    };
-    plate.addEventListener('pointerenter', () => { it.hover = true; plate.classList.add('hov'); });
-    plate.addEventListener('pointerleave', () => { it.hover = false; plate.classList.remove('hov'); });
-    if (fresh) { plate.classList.add('fresh'); setTimeout(() => plate.classList.remove('fresh'), 5000); }
-    setPending(it, doc.metadata.hasPendingWrites);
-    items.push(it); byId.set(doc.id, it);
-    return it;
+  const renderSr = () => srList.replaceChildren(...docsData.map(d => mk('li', null, label(d.id) + ' ' + d.name + ': ' + d.text)));
+  const refreshNums = () => {
+    notes.forEach(n => n.els.forEach(el => { const s = el.querySelector('.wl-no'); if (s) s.textContent = label(n.id); }));
+    renderSr();
   };
-  const setPending = (it, pending, ms) => {
-    it.el.classList.toggle('pending', pending);
-    if (ms) it.ms = ms;
-    it.when.textContent = pending ? 'sending…' : ago(it.ms);
+  const syncCount = () => {                                   // exact total from the server (one cheap aggregate read)
+    clearTimeout(cT);
+    cT = setTimeout(() => {
+      getCountFromServer(col)
+        .then(s => { total = s.data().count + [...notes.values()].filter(n => n.pending).length; refreshNums(); })
+        .catch(() => { if (!total) { total = order.length; refreshNums(); } });
+    }, 250);
+  };
+  const hintDefault = hintEl.textContent; let hintT;
+  const showHint = text => {
+    hintEl.textContent = text; hintEl.classList.remove('off');
+    clearTimeout(hintT); hintT = setTimeout(() => { hintEl.textContent = hintDefault; hintEl.classList.add('off'); }, 7000);
   };
 
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    const hovering = items.some(i => i.hover);
-    slow += ((dragging ? 0 : hovering ? .12 : 1) - slow) * Math.min(1, dt * 4);
-    boost *= Math.exp(-dt * 1.8);
-    for (let r = 0; r < ROWS; r++) ringRot[r] += (ROW_SPEED[r] * slow + boost) * dt;
-    if (snapUntil > now) ringRot[0] += wrapDeg(0 - ringRot[0]) * Math.min(1, dt * 3);   // bring the newest note to the front
-    tiltX += (tX - tiltX) * Math.min(1, dt * 4); tiltY += (tY - tiltY) * Math.min(1, dt * 4);
-    orbit.style.transform = `rotateX(${(-9 + tiltX).toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
-
-    guides.forEach((g, r) => {
-      g.style.transform = `translate3d(0,${(ROW_Y[r] * rowGap).toFixed(1)}px,0) rotateX(90deg) rotate(${ringRot[r].toFixed(2)}deg) translate(-50%,-50%)`;
+    slow += ((dragging ? 0 : hov ? .15 : 1) - slow) * Math.min(1, dt * 5);
+    vel *= Math.exp(-dt * 2.6); if (Math.abs(vel) < 1) vel = 0;
+    lanes.forEach((l, i) => {
+      if (!l.seq) return;
+      l.x += l.dir * l.speed * slow * dt - (dragging ? 0 : vel * l.par * dt);
+      if (i === 0 && snapUntil > now) l.x += wrapTo(snapWant - l.x, l.seq) * Math.min(1, dt * 3);   // bring the newest ticket to the middle
+      const off = ((l.x % l.seq) + l.seq) % l.seq;
+      l.track.style.transform = `translate3d(${(-off).toFixed(1)}px,0,0)`;
     });
-
-    const t = now / 1000;
-    for (let k = items.length - 1; k >= 0; k--) {
-      const it = items[k];
-      if (it.row == null) continue;
-      if (it.leave >= 0) it.leave += dt;
-      if (it.leave > 1) { it.el.remove(); items.splice(k, 1); continue; }
-      it.a += wrapDeg(it.ta - it.a) * Math.min(1, dt * 3.2);
-      it.ry += (ROW_Y[it.row] - it.ry) * Math.min(1, dt * 3);
-      if (now >= it.t0) it.enter += (0 - it.enter) * Math.min(1, dt * 2.8);
-      it.h += ((it.hover ? 1 : 0) - it.h) * Math.min(1, dt * 10);
-
-      const deg = ringRot[it.row] + it.a, c = Math.cos(deg * Math.PI / 180);
-      const e = it.enter, e2 = e * e;
-      const bob = RM ? 0 : Math.sin(t * .9 + it.ph) * 7;
-      let y = it.ry * rowGap + bob - 520 * e2;
-      let rr = R * (1 + .65 * e) + it.h * 70;
-      let rz = it.tilt + (RM ? 0 : Math.sin(t * .6 + it.ph * 2) * 1.6);
-      let sc = (1 + .06 * it.h) * (1 - .25 * e);
-      let op = clamp((c + .3) / .9, 0, 1) * ROW_OP[it.row] * (1 - clamp(e * 1.4, 0, 1));
-      if (it.leave >= 0) { y += it.leave * it.leave * 900; rz += it.leave * 160 * it.flip; op *= 1 - it.leave; }
-      const s = it.el.style;
-      s.transform = `translate3d(0,${y.toFixed(1)}px,0) rotateY(${deg.toFixed(2)}deg) translateZ(${rr.toFixed(1)}px) rotateX(${(e * 220 * it.flip).toFixed(1)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(3)}) translate(-50%,-50%)`;
-      s.opacity = op.toFixed(3);
-      s.visibility = op < .02 ? 'hidden' : 'visible';
-      s.pointerEvents = c > .35 && it.leave < 0 ? 'auto' : 'none';
-    }
     if (onScreen && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
   const wake = () => { if (!running && onScreen) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   new IntersectionObserver(es => { onScreen = es[0].isIntersecting; wake(); }, { rootMargin: '150px' }).observe(stage);
   document.addEventListener('visibilitychange', wake);
 
-  /* drag to spin (with inertia) + the whole orbit leans toward the cursor */
+  let rz;
+  new ResizeObserver(() => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { if (Math.abs(stage.clientWidth - lastW) > 1 && notes.size) rebuild(); }, 140);   // width only: phone URL bars change the height while scrolling
+  }).observe(stage);
+
+  /* swipe / drag with inertia */
   let px = 0, moved = false, lt = 0;
   const hideHint = () => hintEl.classList.add('off');
   setTimeout(hideHint, 12000);
@@ -168,56 +156,54 @@ if (stage && orbit && nameEl) {
     dragging = true; moved = false; px = e.clientX; lt = performance.now(); stage.setPointerCapture(e.pointerId);
   });
   stage.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'touch') {
-      const r = stage.getBoundingClientRect();
-      tY = ((e.clientX - r.left) / r.width - .5) * 10; tX = ((e.clientY - r.top) / r.height - .5) * -6;
-    }
     if (!dragging) return;
     const dx = e.clientX - px;
     if (!moved && Math.abs(dx) < 4) return;
     moved = true; hideHint();
-    const now = performance.now(), d = dx * .3, dts = Math.max(.008, (now - lt) / 1000);
+    const now = performance.now(), dts = Math.max(.008, (now - lt) / 1000);
     px = e.clientX; lt = now;
-    for (let r = 0; r < ROWS; r++) ringRot[r] += d;
-    boost = clamp(boost * .5 + (d / dts) * .5, -420, 420);
+    lanes.forEach(l => { l.x -= dx * l.par; });
+    vel = clamp(vel * .5 + (dx / dts) * .5, -2600, 2600);
   });
   const up = () => { dragging = false; };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-  stage.addEventListener('pointerleave', () => { tX = tY = 0; });
+  stage.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') hov = !!e.target.closest('.wl-tk'); });
+  stage.addEventListener('pointerleave', () => { hov = false; });
 
   /* =====================  live read  ===================== */
   let seeded = false;
-  onSnapshot(query(col, orderBy('t', 'desc'), limit(ROWS * PER)), { includeMetadataChanges: true }, snap => {
-    const fromServer = !snap.metadata.fromCache, now = performance.now();
+  onSnapshot(query(col, orderBy('t', 'desc'), limit(MAX)), { includeMetadataChanges: true }, snap => {
+    const fromServer = !snap.metadata.fromCache;
     if (fromServer) { live.textContent = 'Live'; live.classList.add('on'); }
-    snap.docChanges().forEach(ch => {
-      const id = ch.doc.id, pending = ch.doc.metadata.hasPendingWrites;
-      if (ch.type === 'removed') {
-        const it = byId.get(id); byId.delete(id);
-        if (it) { if (pending && !RM) { it.leave = 0; it.el.classList.remove('hov'); it.hover = false; } else { it.el.remove(); items.splice(items.indexOf(it), 1); } }
-        return;
-      }
-      if (ch.type === 'modified') {
-        const it = byId.get(id);
-        if (it) setPending(it, pending, ch.doc.data().t?.toMillis?.());
-        return;
-      }
-      if (byId.has(id)) return;
-      const fresh = seeded;
-      addItem(ch.doc, ch.newIndex, fresh, now);
-      if (fresh) snapUntil = now + 1800;
+    let changed = false, added = false;
+    const ids = new Set(snap.docs.map(d => d.id));
+    [...notes.keys()].forEach(id => { if (!ids.has(id)) { notes.delete(id); changed = true; } });
+    snap.docs.forEach(doc => {
+      const d = doc.data({ serverTimestamps: 'estimate' }), pending = doc.metadata.hasPendingWrites;
+      const ms = d.t && d.t.toMillis ? d.t.toMillis() : Date.now();
+      let n = notes.get(doc.id);
+      if (!n) {
+        const mine = seeded && pending && Date.now() < ownUntil;
+        n = { id: doc.id, name: String(d.name || 'anon'), text: String(d.text || ''), ms, pending, fresh: seeded, els: [],
+              delay: mine ? 700 : 0, enterUntil: performance.now() + (mine ? 700 : 0) + 1300 };
+        notes.set(doc.id, n); changed = true;
+        if (seeded) { added = true; if (total > 0) total += 1; if (mine) snapUntil = performance.now() + 700 + 1800; setTimeout(() => { n.fresh = false; n.els.forEach(e => e.classList.remove('fresh')); }, 5000 + n.delay); }
+      } else { n.pending = pending; n.ms = ms; refresh(n); }
     });
-    const order = snap.docs.map(d => d.id).filter(id => byId.has(id));
-    relayout(order);
+    const next = snap.docs.map(d => d.id);
+    if (changed || next.join() !== order.join()) { order = next; rebuild(); }
+    if (added && snapUntil < performance.now() + 1800) snapUntil = performance.now() + 1800;
     emptyEl.hidden = !(fromServer && order.length === 0);
-    srList.replaceChildren(...snap.docs.map(d => { const x = d.data(); return mk('li', null, (x.name || 'anon') + ': ' + (x.text || '')); }));
+    docsData = snap.docs.map(d => { const x = d.data(); return { id: d.id, name: String(x.name || 'anon'), text: String(x.text || '') }; });
+    refreshNums();
+    if (fromServer && (changed || !total)) syncCount();
     if (fromServer) seeded = true;
     wake();
   }, err => {
     console.error('wall read failed', err);
     live.textContent = 'Offline'; live.classList.remove('on');
   });
-  setInterval(() => items.forEach(it => { if (!it.el.classList.contains('pending')) it.when.textContent = ago(it.ms); }), 30000);
+  setInterval(() => notes.forEach(n => { if (!n.pending) refresh(n); }), 30000);
 
   /* =====================  write  ===================== */
   let lastSend = 0;
@@ -236,12 +222,18 @@ if (stage && orbit && nameEl) {
       say('Easy there. Give it a few seconds before the next one.', true);
       return;
     }
-    lastSend = Date.now();
+    lastSend = Date.now(); ownUntil = Date.now() + 6000;
     const text = String(e.detail).slice(0, 80);
+    const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();     // closes the phone keyboard
+    stage.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });            // take the visitor to the wall
     addDoc(col, { name: name.slice(0, 20), text, t: serverTimestamp() })
-      .then(() => say('Posted. It is in orbit for everyone.'))
+      .then(ref => {
+        say('Posted. Your ticket is on the wall for everyone.');
+        setTimeout(() => showHint(numOf(ref.id) ? 'Posted! Your ticket is ' + label(ref.id) : 'Posted!'), 900);
+      })
       .catch(err => {
         console.error('wall write failed', err);
+        wrap.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });          // back to the keyboard, the text is returned there
         dispatchEvent(new CustomEvent('kbrestore', { detail: text }));   // give the text back
         lastSend = 0;
         say(err.code === 'permission-denied'

@@ -270,7 +270,7 @@ async function start() {
   })
   /* phone / single layout: one scroll gesture (swipe or wheel) turns exactly one page, so none are skipped.
      At the first page going up and at the last going down, scrolling carries on normally. */
-  let acc = 0, gestureLock = 0, touchY = 0, touchDone = false
+  let acc = 0, gestureLock = 0
   const target = (pos) => scrollY + sec.getBoundingClientRect().top - hh() + ((pos + 0.5) / (maxPos() + 1)) * BOOK_SHARE * span()
   const inside = () => !off && !spread() && pinned() && progress() > 0 && progress() < 1
   const turn = (dir) => {
@@ -289,16 +289,17 @@ async function start() {
     const dir = acc > 0 ? 1 : -1; acc = 0
     if (turn(dir)) e.preventDefault()
   }, { passive: false })
-  sec.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; touchDone = false }, { passive: true })
-  sec.addEventListener('touchmove', (e) => {
-    if (!inside()) return
-    const dy = touchY - e.touches[0].clientY
-    if (touchDone) { e.preventDefault(); return }
-    if (Math.abs(dy) < 18) return
-    touchDone = true
-    const dir = dy > 0 ? 1 : -1
-    if (turn(dir)) e.preventDefault(); else touchDone = false
-  }, { passive: false })
+  /* phone / single layout: while the book is locked the page can NOT be scrolled by touch.
+     Use the left / right swipe, the number buttons, the arrows, or the "Close book" button at the bottom. */
+  sec.addEventListener('touchmove', (e) => { if (inside()) e.preventDefault() }, { passive: false })
+  const closeBook = sec.querySelector('.bookclose'), hint = sec.querySelector('.bookscroll')
+  const updateLock = () => {
+    const lockedNow = inside()
+    sec.classList.toggle('mlock', lockedNow)                       /* CSS: touch-action:none while locked */
+    if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1)
+    /* bouncing mouse: shown after "Close book" (the page is free to scroll again) on phones */
+    if (hint && !spread()) hint.classList.toggle('on', off && offMode === 'x' && sec.getBoundingClientRect().top <= hh() + 2 && sec.getBoundingClientRect().bottom > innerHeight * 0.6)
+  }
 
   /* swipe left / right anywhere on the section = next / previous page (phones and tablets); fires as soon as the finger has moved far enough */
   let sx = 0, sy = 0, sdone = true
@@ -321,8 +322,8 @@ async function start() {
     const p = progress(), revealed = !!(best && best.classList.contains('on')) || (p > REVEAL_AT && posNow() === maxPos())
     nextBtn.classList.toggle('on', pinned() && p < 1 && !revealed)
     const last = posNow() === maxPos()
-    const hint = sec.querySelector('.bookscroll')                           /* bouncing mouse: the book is finished, keep scrolling */
-    if (hint) hint.classList.toggle('on', pinned() && p < 1 && last && !(best && best.classList.contains('on')))
+    const hint = sec.querySelector('.bookscroll')                           /* bouncing mouse: the book is finished, keep scrolling (two-page layout only; phones use Close book) */
+    if (hint && spread()) hint.classList.toggle('on', pinned() && p < 1 && last && !(best && best.classList.contains('on')))
     nextBtn.classList.toggle('last', last)
     const label = last ? 'Play' : 'Next'
     if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Go to Play' : 'Next page') }
@@ -376,6 +377,7 @@ async function start() {
     doc.style.overflowAnchor = 'none'; void sec.offsetHeight
     scrollTo({ top, behavior: 'instant' })                                   /* the book stays exactly where it is on screen */
     nextBtn && nextBtn.classList.remove('on'); prevBtn && prevBtn.classList.remove('on')
+    updateLock()
   }
   const rearm = (keepPlace) => {
     if (!off) return
@@ -383,10 +385,13 @@ async function start() {
     off = false; sec.classList.remove('released'); void sec.offsetHeight
     if (above) scrollTo({ top: scrollY + sec.offsetHeight - before, behavior: 'instant' })   /* section grew above the screen: keep the view still */
     else if (keepPlace) scrollTo({ top: target(posNow()), behavior: 'instant' })             /* still on screen: scroll position matches the open page */
-    doc.style.overflowAnchor = ''; lockUntil = 0; kick(); updateNext && updateNext(); updatePrev()
+    doc.style.overflowAnchor = ''; lockUntil = 0; kick(); updateNext && updateNext(); updatePrev(); updateLock()
   }
   arm = () => rearm(true)
   if (closeX) closeX.addEventListener('click', release)
+  if (closeBook) closeBook.addEventListener('click', release)
+  addEventListener('scroll', updateLock, { passive: true }); addEventListener('resize', updateLock)
+  book.addEventListener('pagechange', () => requestAnimationFrame(updateLock)); updateLock()
   /* a menu link (About, Skills, Contact ...) takes the reader somewhere else: the book sleeps while the page travels, and wakes up when the scroll has stopped */
   const wakeAfter = () => { clearTimeout(idleT); idleT = setTimeout(() => { if (off && offMode === 'nav') rearm(false) }, 250) }
   document.addEventListener('click', (e) => {
