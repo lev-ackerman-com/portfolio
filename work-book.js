@@ -291,17 +291,24 @@ async function start() {
   }, { passive: false })
   /* phone / single layout: while the book is locked the page can NOT be scrolled by touch.
      Use the left / right swipe, the number buttons, the arrows, or the "Close book" button at the bottom. */
-  sec.addEventListener('touchmove', (e) => { if (inside()) e.preventDefault() }, { passive: false })
+  /* on the LAST page (back cover) the page may scroll down, so the reader can carry on to Play; scrolling back up there is pushed back */
+  const atLast = () => !off && !spread() && pinned() && progress() < 1 && posNow() === maxPos()
+  sec.addEventListener('touchmove', (e) => { if (inside() && !atLast()) e.preventDefault() }, { passive: false })
+  addEventListener('scroll', () => {
+    if (!atLast() || performance.now() < lockUntil + 300) return
+    const keep = target(maxPos())
+    if (scrollY < keep - 3) scrollTo({ top: keep, behavior: 'instant' })
+  }, { passive: true })
   const closeBook = sec.querySelector('.bookclose'), hint = sec.querySelector('.bookscroll')
   const updateLock = () => {
-    const lockedNow = inside()
-    sec.classList.toggle('mlock', lockedNow)                       /* CSS: touch-action:none while locked */
-    if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1)
+    const last = atLast()
+    sec.classList.toggle('mlock', inside() && !last)               /* CSS: touch-action:none while locked (not on the last page) */
+    if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1 && !last)   /* the last page needs no Close book: the mouse takes its place */
     { const b = host.getBoundingClientRect(), s = sticky.getBoundingClientRect(), base = b.bottom - s.top - 6    /* both the Close book button and the bouncing mouse sit right under the book, clear of the project buttons */
       if (closeBook) closeBook.style.setProperty('--cb', Math.round(base - closeBook.offsetHeight) + 'px')
       if (hint) hint.style.setProperty('--cb', Math.round(base - hint.offsetHeight) + 'px') }   /* sits right under the book, not at the bottom of the section */
     /* bouncing mouse: shown after "Close book" (the page is free to scroll again) on phones */
-    if (hint && !spread()) hint.classList.toggle('on', off && offMode === 'x' && sec.getBoundingClientRect().top <= hh() + 2 && sec.getBoundingClientRect().bottom > innerHeight * 0.6)
+    if (hint && !spread()) hint.classList.toggle('on', (off && offMode === 'x' && sec.getBoundingClientRect().top <= hh() + 2 && sec.getBoundingClientRect().bottom > innerHeight * 0.6) || (last && !(best && best.classList.contains('on'))))
   }
 
   /* swipe left / right anywhere on the section = next / previous page (phones and tablets); fires as soon as the finger has moved far enough */
@@ -352,7 +359,7 @@ async function start() {
     if (!prevBtn) return
     const atEnd = !!(best && best.classList.contains('on'))
     prevBtn.classList.toggle('on', pinned() && progress() < 1 && posNow() > 0 && !atEnd)
-    prevBtn.style.setProperty('--p', Math.min(1, progress() / REVEAL_AT).toFixed(3))      /* the ring fills with the reading progress, same as Next */
+    prevBtn.style.setProperty('--p', Math.min(1, Math.max(0, 1 - (Math.max(1, projectNow()) - 1) / data.length)).toFixed(3))      /* Prev is the mirror of Next: FULL at the first project, empties toward the end */
   }
   const updateTabs = () => { const p = projectNow(); tabs.forEach((t) => t.classList.toggle('on', +t.dataset.go + 1 === p)) }
   if (prevBtn) {
