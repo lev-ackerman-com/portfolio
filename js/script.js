@@ -5,7 +5,8 @@ const LINKS={github:'https://github.com/lev-ackerman-com',linkedin:'https://www.
 document.querySelectorAll('[data-link]').forEach(a=>{const u=LINKS[a.dataset.link];if(u)a.href=u});
 /* theme toggle */
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
+try{root.dataset.theme=localStorage.getItem('theme')==='dark'?'dark':'light'}catch(e){root.dataset.theme='light'}
+{const tc=document.querySelector('meta[name="theme-color"]'),sy=()=>{tc&&tc.setAttribute('content',root.dataset.theme==='dark'?'#090a1c':'#ece4d3')};sy();new MutationObserver(sy).observe(root,{attributes:true,attributeFilter:['data-theme']})}
 $('#theme').onclick=ev=>{const go=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}starColor();wakeSky()};
   if(!document.startViewTransition||RM){go();return}
   /* the new theme grows out of the button like a circle */
@@ -382,6 +383,11 @@ if(A&&!RM&&lm.length){const d=svg.createDrawable('header [data-draw]');utils.set
 /* scroll progress bar */
 const bar=$('#bar'),prog=()=>{bar.style.transform=`scaleX(${scrollY/Math.max(1,root.scrollHeight-innerHeight)})`};
 addEventListener('scroll',prog,{passive:true});prog();
+/* Discord has no public link for a username, so the icon copies it */
+{const toast=document.createElement('div');toast.className='toast';toast.setAttribute('role','status');document.body.appendChild(toast);let tt=0;
+document.querySelectorAll('[data-copy]').forEach(a=>a.addEventListener('click',async ev=>{ev.preventDefault();const v=a.dataset.copy;let ok=false;
+  try{await navigator.clipboard.writeText(v);ok=true}catch(e){try{const i=document.createElement('textarea');i.value=v;i.style.cssText='position:fixed;opacity:0';document.body.appendChild(i);i.select();ok=document.execCommand('copy');i.remove()}catch(e2){}}
+  toast.textContent=ok?'Discord copied: '+v:'My Discord: '+v;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2600)}))}
 /* footer year */
 const yrEl=$('#yr');if(yrEl)yrEl.textContent=new Date().getFullYear();
 })();
@@ -389,7 +395,7 @@ const yrEl=$('#yr');if(yrEl)yrEl.textContent=new Date().getFullYear();
    Browsers block sound until the visitor interacts, so it starts on the first click/tap/key. The music button pauses it (remembered). */
 (()=>{
 const btn=document.querySelector('#music');if(!btn)return;
-const root=document.documentElement,VOL=.04,
+const root=document.documentElement,VOL=.1,
   lists={light:['song1'],dark:['song2']},
   dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
 let mode=dark()?'dark':'light',i=0,playing=false,want=true,fadeT;

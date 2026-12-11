@@ -3,7 +3,7 @@
 Portfolio of **Levy Manzano**, a third-year BS Information Technology student (Cavite State University, Bacoor) looking for a web developer internship.
 
 **Live site:** https://portfolio.levyproject.workers.dev/
-**Source code:** https://github.com/lev-ackerman-com/YOUR-REPO-NAME <!-- EDIT: the repo name -->
+**Source code:** https://github.com/lev-ackerman-com/portfolio
 **Resume:** [PDF](assets/resume/Levy-Manzano-Resume.pdf) · [DOCX](assets/resume/Levy-Manzano-Resume.docx)
 
 ## Sections
@@ -35,6 +35,10 @@ No build step. Open the folder in VS Code and start the **Live Server** extensio
 
 ```
 index.html            content (search <!-- EDIT --> for the parts to change)
+LICENSE               source-available license (all rights reserved)
+README.md
+build.mjs             npm run build -> dist/ (minify, obfuscate, encode, hash)
+package.json
 css/
   style.css           theme variables at the top (:root), then all sections
 js/
@@ -49,7 +53,15 @@ js/
     leafthrough.js    LeafThrough page-turn library (MIT)
 tools/
   make-gallery.js     node tools/make-gallery.js  ->  writes assets/images/gallery.json
-assets/               images, keyboard model, music, resume
+legal/
+  NOTICE.txt          short copyright notice
+  THIRD-PARTY-NOTICES.txt   credits and licenses of the libraries used
+assets/
+  icons/              favicon.svg / .ico, PNG icons, apple-touch-icon, site.webmanifest
+  images/             project screenshots (projectN/), gallery.json
+  keyboard/           3D keycap model
+  musics/             background music
+  resume/             PDF and DOCX
 ```
 
 ## Build for deploy
@@ -60,7 +72,7 @@ npm run build     # writes ./dist (your source files are not touched)
 ```
 
 `build.mjs` bundles, minifies, obfuscates and base64-encodes the JS, minifies the CSS and HTML, and names the files by content hash (no sourcemaps).
-Cloudflare: build command `npm install && npm run build`, deploy command `npx wrangler deploy --assets=./dist --name <your-worker>`.
+Cloudflare: build command `npm install && npm run build`, deploy command `npx wrangler deploy` (`wrangler.jsonc` points to `./dist`).
 Add `node_modules` and `dist` to `.gitignore`. If you add a `_headers` file with a Content-Security-Policy, `script-src` must allow `blob:` (the encoded modules load through a Blob URL).
 
 ## Editing
@@ -72,7 +84,7 @@ Add `node_modules` and `dist` to `.gitignore`. If you add a `_headers` file with
 
 ## Accessibility and responsiveness
 
-Semantic landmarks, a sticky nav with a mobile menu, visible focus styles, ARIA labels on icon buttons, `prefers-reduced-motion` and `prefers-color-scheme` support, and a responsive layout from phones to wide desktops. Heavy effects (water background, scroll motion) switch off on phones.
+Semantic landmarks, a sticky nav with a mobile menu, visible focus styles, ARIA labels on icon buttons, `prefers-reduced-motion` support, light theme by default (dark is a toggle the visitor chooses), and a responsive layout from phones to wide desktops. Heavy effects (water background, scroll motion) switch off on phones.
 
 ## Security note
 
