@@ -267,6 +267,7 @@ footer{position:relative;z-index:1}
 .srf-wordmark-wrap{overflow:hidden;margin-bottom:28px;padding-bottom:.04em}
 .srf-wordmark{width:max-content;font-family:"Anybody","Mozilla Headline",system-ui,sans-serif;font-weight:600;font-size:13vw;font-stretch:112%;line-height:.86;letter-spacing:-.03em;white-space:nowrap;color:var(--fg);cursor:default;-webkit-user-select:none;user-select:none}
 .srf-wordmark span{display:inline-block}
+.srf-wordmark[data-pre]{visibility:hidden}
 .srf-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;padding-bottom:1.2rem;border-bottom:1px solid var(--rule)}
 .srf-foot p{margin:.5rem 0 0;font-size:.9rem;color:var(--mut)}
 
@@ -540,6 +541,20 @@ h2{font-weight:700;letter-spacing:-.025em}h3{font-weight:600}
 @media(max-width:640px){.wl-tools{flex-direction:column;align-items:stretch;gap:.2rem}.wl-search{flex:none;width:100%;box-sizing:border-box;padding:.2rem .4rem .2rem .85rem}.wl-search input{padding:.3rem 0}.wl-mode{align-self:center}.wl-count{align-self:center;min-width:0;text-align:center}}
 .wl-stage{position:relative;max-width:1240px;height:clamp(440px,56vw,600px);margin:0 auto;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;contain:layout paint}
 .wl-stage:active{cursor:grabbing}
+/* touch screens: the wall starts LOCKED so the page scrolls normally; "Tap to rotate" unlocks it, "Cancel" locks it again */
+.wl-ctl{display:none}
+.wl-stage[data-lock]{touch-action:pan-y;cursor:default}
+.wl-stage[data-lock][data-state="active"]{touch-action:none}
+.wl-stage[data-lock] .wl-ctl{display:flex;position:absolute;left:0;right:0;bottom:max(.8rem,env(safe-area-inset-bottom,0px));z-index:3;justify-content:center;padding:0 1rem;pointer-events:none}
+.wl-btn{pointer-events:auto;min-height:44px;min-width:min(11rem,70vw);padding:.65rem 1.5rem;border-radius:999px;border:1px solid var(--rule);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--fg);font:inherit;font-size:.95rem;font-weight:600;line-height:1.2;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .2s,background .2s,color .2s,opacity .25s}
+.wl-btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.wl-btn:active{transform:scale(.96)}
+.wl-btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wl-stage[data-state="locked"] #wlcancel,.wl-stage[data-state="active"] #wlrot{display:none}
+.wl-stage[data-lock][data-state="locked"] .wl-hint{display:none}
+.wl-stage[data-lock] .wl-hint{bottom:calc(44px + 1.6rem)}
+@media(max-width:380px){.wl-btn{padding:.6rem 1.1rem;font-size:.9rem}}
+@media(min-width:700px) and (max-width:1100px){.wl-btn{font-size:1rem;min-height:48px}}
 .wl-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wl-hint,.wl-empty{position:absolute;left:0;right:0;margin:0;padding:0 1rem;text-align:center;color:var(--mut);pointer-events:none}
 .wl-hint{bottom:.8rem;font-size:.85rem;transition:opacity .6s}

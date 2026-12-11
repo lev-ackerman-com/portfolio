@@ -370,9 +370,20 @@ if(wm){const W=112,sp=[...wm.querySelectorAll('span')];
   const fitW=()=>{wm.style.fontSize='100px';wm.style.fontStretch=W+'%';const a=wm.scrollWidth,b=wm.parentElement.clientWidth;if(a>0)wm.style.fontSize=(100*b/a*.985)+'px';wm.style.removeProperty('font-stretch')};
   fitW();document.fonts.ready.then(fitW);let ww=innerWidth;addEventListener('resize',()=>{if(innerWidth===ww)return;ww=innerWidth;fitW()});
   if(A&&!RM){
-    let wt=0;new IntersectionObserver(([e],o)=>{clearTimeout(wt);if(!e.isIntersecting)return;
-      /* only start once the wordmark has really stayed on screen (a layout jump can make it touch the screen for one frame) */
-      wt=setTimeout(()=>{const r=wm.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight||r.height*.3>Math.min(r.bottom,innerHeight)-Math.max(r.top,0))return;o.disconnect();animate(wm,{fontStretch:['50%',W+'%'],ease:'out(2)',duration:1100,onComplete:()=>wm.style.removeProperty('font-stretch')})},180)},{threshold:.3}).observe(wm);
+    /* hidden + squeezed BEFORE it is ever visible, so there is no full-size flash and no jump to the left; it is revealed in the same frame the stretch begins */
+    wm.setAttribute('data-pre','');
+    let wt=0,seen=false,started=false;
+    const begin=()=>{if(started)return;started=true;io.disconnect();wm.style.fontStretch='50%';wm.removeAttribute('data-pre');
+      animate(wm,{fontStretch:['50%',W+'%'],ease:'out(2)',duration:1100,onComplete:()=>wm.style.removeProperty('font-stretch')})};
+    /* only start once the wordmark has really stayed on screen (a layout jump can make it touch the screen for one frame); keep re-checking while it is visible */
+    const check=()=>{clearTimeout(wt);if(started||!seen)return;
+      wt=setTimeout(()=>{const r=wm.getBoundingClientRect();
+        if(r.bottom<=0||r.top>=innerHeight||r.height*.3>Math.min(r.bottom,innerHeight)-Math.max(r.top,0)){if(seen)check();return}
+        begin()},180)};
+    const io=new IntersectionObserver(([e])=>{seen=e.isIntersecting;check()},{threshold:.3});io.observe(wm);
+    /* safety: never leave it hidden if the observer is unavailable or the page ends up scrolled past it */
+    addEventListener('scroll',()=>{if(!started&&wm.getBoundingClientRect().top<innerHeight*.9){seen=true;check()}},{passive:true})}
+  if(A&&!RM){
     if(matchMedia('(hover:hover) and (pointer:fine)').matches){
       const cur=sp.map(()=>W),tg=sp.map(()=>W);let run=false,hov=false;
       const step=()=>{let m=false;sp.forEach((s,i)=>{cur[i]+=(tg[i]-cur[i])*.14;if(Math.abs(tg[i]-cur[i])>.15)m=true;s.style.fontStretch=cur[i].toFixed(1)+'%'});

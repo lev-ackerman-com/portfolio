@@ -69,6 +69,7 @@ if (stage && nameEl) {
   let dragging = false, down = false, moved = false, mouseIn = false;
   let running = false, onScreen = false, last = 0, still = 0, prevRot = 0, tClock = 0;
   let openC = null, pinned = false, hovC = null, collT, ownT, query_ = '';
+  let locked = false;            // touch screens: the wall is locked until the visitor taps "Tap to rotate"
 
   const mkChip = n => {
     const c = { n, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, px: 0, py: 0, d: .5, dm: 1, e: 0, te: 0, sp: 0, match: true, snap: !n.fresh,
@@ -291,7 +292,7 @@ if (stage && nameEl) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; tClock += dt;
     slow += (((dragging || openC || hovC) ? 0 : 1) - slow) * Math.min(1, dt * 4);
     const sy = scrollY; sVel += (((sy - lastSY) / Math.max(dt, .001)) - sVel) * Math.min(1, dt * 12); lastSY = sy;
-    const dTarget = RM ? 0 : clamp(sVel / 2600 + (dragging ? vel * .12 : 0), -1, 1);       // page scroll / drag speed bends the text a little
+    const dTarget = (RM || locked) ? 0 : clamp(sVel / 2600 + (dragging ? vel * .12 : 0), -1, 1);       // page scroll / drag speed bends the text a little
     dist += (dTarget - dist) * Math.min(1, dt * 7);
     if (!dragging) {
       const mouseSpin = mouseIn && !openC && !hovC && !COARSE ? mx * .45 : 0;                // like TagCloud: the cursor steers the spin
@@ -334,7 +335,7 @@ if (stage && nameEl) {
     if (onScreen && !document.hidden && (still < 20 || SPIN * slow > .004)) requestAnimationFrame(frame); else running = false;
   };
   function wake() { still = 0; if (T && !running && onScreen && !document.hidden && cl.length) { running = true; last = performance.now(); lastSY = scrollY; sVel = 0; requestAnimationFrame(frame); } }
-  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; wake(); }, { rootMargin: '150px' }).observe(stage);
+  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (!onScreen && touchMode() && !locked) setLocked(true); wake(); }, { rootMargin: '150px' }).observe(stage);
   document.addEventListener('visibilitychange', () => wake());
   let rz;
   new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (Math.abs(stage.clientWidth - W) > 1 || Math.abs(stage.clientHeight - H) > 1) { sizeGL(); layout(); } }, 100); }).observe(stage);
@@ -357,11 +358,12 @@ if (stage && nameEl) {
   };
   let px0 = 0, py0 = 0, lt = 0, hoverEv = null, hoverBusy = false;
   stage.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || (e.target.closest && e.target.closest('.wl-ctl'))) return;
     down = true; moved = false; px0 = e.clientX; py0 = e.clientY; lt = performance.now();
   });
   stage.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') { const r = stage.getBoundingClientRect(); mouseIn = true; mx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); }
+    if (locked) { if (down && (Math.abs(e.clientX - px0) > 6 || Math.abs(e.clientY - py0) > 6)) moved = true; return; }   // locked: the page scrolls, the wall ignores the finger
     if (down) {
       const dx = e.clientX - px0, dy = e.clientY - py0;
       if (!moved) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; moved = true; dragging = true; goal = null; hintEl.classList.add('off'); try { stage.setPointerCapture(e.pointerId); } catch {} }
@@ -388,6 +390,7 @@ if (stage && nameEl) {
   stage.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; hoverEv = null; mouseIn = false; hovC = null; stage.style.cursor = ''; if (!pinned) collT = setTimeout(collapse, 150); wake(); });
   const up = e => {
     const wasDown = down; down = false; dragging = false;
+    if (locked) { if (wasDown && !moved && e.type === 'pointerup' && openC) collapse(); moved = false; return; }
     if (wasDown && !moved && e.type === 'pointerup') {
       const c = pick(e);
       if (c) { if (openC === c && pinned) collapse(); else expand(c, true); } else collapse();
@@ -395,6 +398,32 @@ if (stage && nameEl) {
     moved = false; wake();
   };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+
+  /* =====================  touch lock: "Tap to rotate" / "Cancel"  =====================
+     On phones and tablets a full-size WebGL wall under the finger steals the page scroll and fires its animation by accident.
+     So it starts locked (the page scrolls normally). "Tap to rotate" unlocks drag + tap-to-open, "Cancel" (or leaving the wall) locks it again. Mouse users are never locked. */
+  const rotBtn = $('wlrot'), cancelBtn = $('wlcancel');
+  const touchMode = () => !!(rotBtn && cancelBtn) && matchMedia('(pointer:coarse)').matches;
+  const ACTIVE_HINT = 'Drag to spin. Tap a note to open it. Press Cancel to scroll the page again.';
+  function setLocked(on) {
+    locked = on && touchMode();
+    stage.dataset.state = locked ? 'locked' : 'active';
+    if (rotBtn) rotBtn.setAttribute('aria-pressed', String(!locked));
+    if (locked) {
+      down = false; dragging = false; moved = false; vel = 0; velX = 0; goal = null;
+      if (openC) collapse();
+      hintEl.classList.add('off');
+    } else if (touchMode()) showHint(ACTIVE_HINT);
+    wake();
+  }
+  const applyMode = () => {
+    if (touchMode()) { stage.dataset.lock = '1'; if (!locked) setLocked(true); else stage.dataset.state = 'locked'; stage.setAttribute('aria-label', 'Visitor notes cloud. Press Tap to rotate to spin it.'); }
+    else { locked = false; delete stage.dataset.lock; delete stage.dataset.state; stage.setAttribute('aria-label', 'Visitor notes cloud. Drag to spin.'); wake(); }
+  };
+  if (rotBtn) rotBtn.addEventListener('click', () => setLocked(false));
+  if (cancelBtn) cancelBtn.addEventListener('click', () => setLocked(true));
+  matchMedia('(pointer:coarse)').addEventListener('change', applyMode);
+  applyMode();
 
   /* =====================  live read  ===================== */
   let seeded = false;
