@@ -833,3 +833,9 @@ html.work-locked{overflow:hidden;overscroll-behavior:none}
 /* small message at the bottom (used when the Discord name is copied) */
 .toast{position:fixed;left:50%;bottom:calc(1.4rem + env(safe-area-inset-bottom,0px));z-index:60;translate:-50% 12px;padding:.7rem 1.1rem;border-radius:999px;background:var(--fg);color:var(--bg);font:500 .85rem/1 "Instrument Sans",sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s;max-width:calc(100vw - 2rem)}
 .toast.on{opacity:1;translate:-50% 0}
+
+/* desktop: the round X is now a "Close book" pill (the book turns back to its cover, then the page is released) */
+@media(min-width:900px){
+  .wclose{width:auto;height:2.3rem;padding:0 1.05rem;border-radius:999px;margin-left:.7rem;white-space:nowrap;font:600 .72rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+  .wclose:disabled{opacity:.55;pointer-events:none}
+}

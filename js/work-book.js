@@ -232,6 +232,7 @@ async function start() {
   const BOOK_SHARE = 1 /* the whole scroll of the section turns the book; right after it comes the Play section */
   const desiredPos = () => Math.min(maxPos(), Math.floor(Math.min(1, progress() / BOOK_SHARE) * (maxPos() + 1)))
   let stepping = false, lockUntil = 0, raf = 0
+  let dclosing = false /* desktop: the "Close book" animation is running */
   let off = false, offMode = 'x', idleT = 0 /* off = scrolling no longer drives the book: 'x' = the reader pressed X, 'nav' = they used a menu link to jump elsewhere */
   let quiet = 0, jumpTo = -1
   const pageOf = (pos) => (spread() ? (pos === 0 ? 0 : 2 * pos - 1) : pos)
@@ -262,6 +263,7 @@ async function start() {
 
   book.addEventListener('pagechange', () => {
     show(projectNow())
+    if (dclosing) return                                                            /* the book is closing: the scroll must not follow it */
     if (stepping) { stepping = false; kick(); return }
     if (performance.now() < quiet) { kick(); return }                               /* a fast flight is under way: the scroll stays where the reader is */
     /* the reader turned the page (drag, click, keys): move the scroll to match */
@@ -385,6 +387,7 @@ async function start() {
   /* X: release the book. The section stops being pinned and shrinks to one screen, so the page scrolls normally right away.
      It is pinned again (and X is needed again) when the reader skips past the section, up or down, and comes back, or presses Prev / Next / a number. */
   const doc = document.documentElement
+  const relayout = () => dispatchEvent(new Event('portfolio:relayout'))      /* tell the floating keycaps the layout just moved */
   const release = () => {
     if (off && offMode === 'x') return
     clearTimeout(idleT); offMode = 'x'
@@ -393,7 +396,7 @@ async function start() {
     doc.style.overflowAnchor = 'none'; void sec.offsetHeight
     scrollTo({ top, behavior: 'instant' })                                   /* the book stays exactly where it is on screen */
     nextBtn && nextBtn.classList.remove('on'); prevBtn && prevBtn.classList.remove('on')
-    updateLock()
+    updateLock(); relayout()
   }
   const rearm = (keepPlace) => {
     if (!off) return
@@ -401,10 +404,10 @@ async function start() {
     off = false; sec.classList.remove('released'); void sec.offsetHeight
     if (above) scrollTo({ top: scrollY + sec.offsetHeight - before, behavior: 'instant' })   /* section grew above the screen: keep the view still */
     else if (keepPlace) scrollTo({ top: target(posNow()), behavior: 'instant' })             /* still on screen: scroll position matches the open page */
-    doc.style.overflowAnchor = ''; lockUntil = 0; kick(); updateNext && updateNext(); updatePrev(); updateLock()
+    doc.style.overflowAnchor = ''; lockUntil = 0; relayout(); kick(); updateNext && updateNext(); updatePrev(); updateLock()
   }
   arm = () => rearm(true)
-  if (closeX) closeX.addEventListener('click', release)
+  if (closeX) closeX.addEventListener('click', () => (mobile() ? release() : deskClose()))
   /* ---- phones: Open projects / Close projects ---- */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const mui = () => {
@@ -417,7 +420,7 @@ async function start() {
       closeBook.setAttribute('aria-expanded', String(!shut))
       closeBook.setAttribute('aria-label', shut ? 'Open the projects book' : 'Close the projects book and scroll the page again')
     }
-    updateNext(); updatePrev(); updateLock()
+    updateNext(); updatePrev(); updateLock(); relayout()
   }
   const scrollSettled = () => new Promise((ok) => {                           /* resolves when the smooth scroll has stopped */
     let last = scrollY, still = 0; const t0 = performance.now()
@@ -445,6 +448,25 @@ async function start() {
     await sleep(150)
     mlock = false; mbusy = false; mui()                                       /* page scrolls again */
   }
+  /* desktop "Close book": the leaves turn back to the cover (like on phones), THEN the page is released and scrolls normally */
+  const deskClose = async () => {
+    if (mobile() || dclosing || off) return
+    dclosing = true
+    const labels = [closeX, closeBook].filter(Boolean).map((b) => [b, b.textContent])
+    labels.forEach(([b]) => { b.disabled = true }); if (closeX) closeX.textContent = 'Closing…'
+    lockUntil = performance.now() + 6000                                          /* scroll must not drive the book while it closes */
+    best && best.classList.remove('on'); host.classList.remove('aside')
+    nextBtn && nextBtn.classList.remove('on'); prevBtn && prevBtn.classList.remove('on')
+    if (book.page !== 0) {
+      fastGo(0, 5)
+      const t0 = performance.now()
+      while (performance.now() - t0 < 3500) { await sleep(60); if (book.page === 0 && !book.turning && performance.now() - t0 > 250) break }
+      await sleep(180)
+    }
+    lockUntil = 0; dclosing = false
+    release()
+    labels.forEach(([b, t]) => { b.disabled = false; b.textContent = t })
+  }
   const mreset = () => {                                                      /* no animation: menu link, or the window changed size */
     if (!mopen && !mlock && !mbusy) return
     mopen = false; mlock = false; mbusy = false
@@ -454,7 +476,7 @@ async function start() {
   /* iOS ignores overflow:hidden, so touches that would scroll the page are stopped while the book is open (the Enlarge viewer keeps its own scrolling) */
   document.addEventListener('touchmove', (e) => { if (mlock && !(e.target.closest && e.target.closest('.pv'))) e.preventDefault() }, { passive: false })
   mq.addEventListener('change', () => { mreset(); mui(); kick() })
-  if (closeBook) closeBook.addEventListener('click', () => (mobile() ? (mopen ? mcloseBook() : mopenBook()) : release()))
+  if (closeBook) closeBook.addEventListener('click', () => (mobile() ? (mopen ? mcloseBook() : mopenBook()) : deskClose()))
   mui()
   addEventListener('scroll', updateLock, { passive: true }); addEventListener('resize', updateLock)
   book.addEventListener('pagechange', () => requestAnimationFrame(updateLock)); updateLock()

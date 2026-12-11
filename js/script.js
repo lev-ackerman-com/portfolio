@@ -173,7 +173,9 @@ function frame(now){
     k.rot.style.transform=`rotate(${k.a.toFixed(1)}deg) scale(${k.sc.toFixed(3)})`}
   if(busy)requestAnimationFrame(frame);else running=false}
 function wake(){F.forEach(k=>{if(k.sc<.05&&!k.drag&&k.free<=0)k.init=false});if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
-meas();addEventListener('resize',()=>{meas();wake()});if(window.ResizeObserver)new ResizeObserver(()=>meas()).observe(document.body);document.fonts.ready.then(()=>{meas();wake()});
+meas();addEventListener('resize',()=>{meas();wake()});
+/* work-book.js moves the layout (the book section shrinks when it is closed): re-measure the keycap slots RIGHT NOW, before the next frame, so the keys never draw one frame against stale positions (that was the blink) */
+addEventListener('portfolio:relayout',()=>{meas();wake()});if(window.ResizeObserver)new ResizeObserver(()=>meas()).observe(document.body);document.fonts.ready.then(()=>{meas();wake()});
 new IntersectionObserver(es=>{near=es[0].isIntersecting;if(near)wake()},{rootMargin:'200px'}).observe(stage);
 F.forEach(k=>{
   k.b.addEventListener('pointerdown',e=>{if(e.button>0)return;k.b.setPointerCapture(e.pointerId);
@@ -368,7 +370,9 @@ if(wm){const W=112,sp=[...wm.querySelectorAll('span')];
   const fitW=()=>{wm.style.fontSize='100px';wm.style.fontStretch=W+'%';const a=wm.scrollWidth,b=wm.parentElement.clientWidth;if(a>0)wm.style.fontSize=(100*b/a*.985)+'px';wm.style.removeProperty('font-stretch')};
   fitW();document.fonts.ready.then(fitW);let ww=innerWidth;addEventListener('resize',()=>{if(innerWidth===ww)return;ww=innerWidth;fitW()});
   if(A&&!RM){
-    new IntersectionObserver(([e],o)=>{if(!e.isIntersecting)return;o.disconnect();animate(wm,{fontStretch:['50%',W+'%'],ease:'out(2)',duration:1100,onComplete:()=>wm.style.removeProperty('font-stretch')})},{threshold:.3}).observe(wm);
+    let wt=0;new IntersectionObserver(([e],o)=>{clearTimeout(wt);if(!e.isIntersecting)return;
+      /* only start once the wordmark has really stayed on screen (a layout jump can make it touch the screen for one frame) */
+      wt=setTimeout(()=>{const r=wm.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight||r.height*.3>Math.min(r.bottom,innerHeight)-Math.max(r.top,0))return;o.disconnect();animate(wm,{fontStretch:['50%',W+'%'],ease:'out(2)',duration:1100,onComplete:()=>wm.style.removeProperty('font-stretch')})},180)},{threshold:.3}).observe(wm);
     if(matchMedia('(hover:hover) and (pointer:fine)').matches){
       const cur=sp.map(()=>W),tg=sp.map(()=>W);let run=false,hov=false;
       const step=()=>{let m=false;sp.forEach((s,i)=>{cur[i]+=(tg[i]-cur[i])*.14;if(Math.abs(tg[i]-cur[i])>.15)m=true;s.style.fontStretch=cur[i].toFixed(1)+'%'});

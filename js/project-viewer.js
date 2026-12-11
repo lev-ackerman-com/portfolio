@@ -72,6 +72,11 @@ const CSS = `
 .pv-fb img{display:block;width:100%;height:auto;border:1px solid color-mix(in srgb,var(--pv-fg) 20%,transparent)}
 @media(max-width:700px){.pv-x span{display:none}.pv-x{padding:.7rem}.pv-btn{padding:.7rem 1.1rem;font-size:.95rem}.pv-hint span{display:none}}
 @media(prefers-reduced-motion:reduce){.pv-hint svg{animation:none}}
+.pv-stage{contain:layout paint}
+.pv-scroll{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.pv-c{transform:translateZ(0)}
+/* phones / tablets: no backdrop blur over a WebGL canvas (the costliest thing to redraw every frame): flat colour instead */
+@media(pointer:coarse),(max-width:899px){.pv-p,.pv-x,.pv-btn{-webkit-backdrop-filter:none;backdrop-filter:none}.pv-p{will-change:opacity,transform}.pv-btn,.pv-x{transition:background .2s,color .2s,border-color .2s}}
 `
 let styled = false
 const addCss = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s) }
@@ -246,16 +251,17 @@ export function openProjectViewer(p) {
   let gfx = null, raf = 0, ro = null, closing = false, introStart = -1
   let sp = 0, ready = false
 
-  const finishFrameIO = () => {
-    const max = scroller.scrollHeight - scroller.clientHeight
-    return max > 0 ? scroller.scrollTop / max : 0
-  }
+  let smax = 0                                                                // scroll length, measured on resize (reading scrollHeight every frame forces a layout)
+  const measure = () => { smax = scroller.scrollHeight - scroller.clientHeight }
+  const finishFrameIO = () => (smax > 0 ? clamp(scroller.scrollTop / smax) : 0)
 
   /* ---- build the 3D scene once the pictures are here ---- */
   async function build(imgs, theme) {
     const THREE = await import('three')
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0)
+    const coarse = matchMedia('(pointer:coarse)').matches, lite = coarse || innerWidth < 900
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !coarse, alpha: true, depth: true, stencil: false, powerPreference: 'high-performance' })
+    let pr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2)                 // resolution is lowered on the fly if the device cannot keep up (see the frame loop)
+    renderer.setPixelRatio(pr); renderer.setClearColor(0x000000, 0)
 
     /* layout: panels as wide as the screenshots' aspect (median), in 1 to 4 rows, so 30 pictures make a wall instead of a thin ring */
     const asp = imgs.map((i) => i.naturalWidth / i.naturalHeight).sort((x, y) => x - y)
@@ -269,7 +275,7 @@ export function openProjectViewer(p) {
     }
     const { rows, per: PER_ROW, pw: panelW, rowH } = best, H = rows * rowH
     const mobile = innerWidth < 768
-    const cw = Math.round((N <= 8 ? 1280 : N <= 16 ? 1024 : 768) * (mobile ? 0.5 : 1)), ch = Math.round(cw / A), gap = Math.max(2, Math.round(cw * 0.006))
+    const cw = Math.round((N <= 8 ? 1280 : N <= 16 ? 1024 : 768) * (lite ? 0.75 : 1)), ch = Math.round(cw / A), gap = Math.max(2, Math.round(cw * 0.006))
     const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     const texOf = new Map()                                                    // one texture per picture, reused if a cell repeats it
     const texFor = (im) => {
@@ -293,10 +299,12 @@ export function openProjectViewer(p) {
     for (let i = 0; i < rows * PER_ROW; i++) {
       const im = list[i % N], row = Math.floor(i / PER_ROW), col = i % PER_ROW
       if (!mats.has(im)) mats.set(im, new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, uniforms: { tMap: { value: texFor(im) }, uDark: U.uDark, uFade: U.uFade }, vertexShader: vert, fragmentShader: frag }))
-      const g = new THREE.CylinderGeometry(R, R, rowH, 20, 1, true, col * ((Math.PI * 2) / PER_ROW), (Math.PI * 2) / PER_ROW)
+      const g = new THREE.CylinderGeometry(R, R, rowH, lite ? 8 : 14, 1, true, col * ((Math.PI * 2) / PER_ROW), (Math.PI * 2) / PER_ROW)
       const m = new THREE.Mesh(g, mats.get(im)); m.position.y = H / 2 - rowH / 2 - row * rowH
       geos.push(g); cyl.add(m)
     }
+
+    try { texOf.forEach((t) => renderer.initTexture(t)) } catch (e) {}          // upload to the GPU now, behind the cover, so the first frames do not hitch
 
     /* speed lines: 12 curved strokes around the cylinder, visible only while it spins */
     const PN = 12, SEG = 20, PR = R + 0.8, SPAN = 0.3, parts = []
@@ -327,21 +335,21 @@ export function openProjectViewer(p) {
       out[0] = from[0]; out[1] = from[1]; out[2] = from[2]; return out
     }
 
-    let W = 0, Hh = 0, mult = 1
+    let W = 0, Hh = 0, mult = 1, force = true, solid = false
     const resize = () => {
       W = root.clientWidth; Hh = root.clientHeight; if (!W || !Hh) return
       renderer.setSize(W, Hh, false); camera.aspect = W / Hh; camera.updateProjectionMatrix()
       /* portrait screens: pull the camera back so a whole panel still fits in the width */
       const need = (panelW * 1.15) / (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + R
-      mult = clamp(need / Z, 1, 2)
+      mult = clamp(need / Z, 1, 2); measure(); force = true
     }
     ro = new ResizeObserver(resize); ro.observe(root); resize()
 
     const ROT = 28.27, cp = [0, 0, 8]
-    let last = performance.now(), lastRot = cyl.rotation.y
+    let last = performance.now(), lastRot = cyl.rotation.y, lastSp = -1, lastF = -1, ema = 16.7, coolUntil = 0
     const frame = (now) => {
       raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, (now - last) / 1000); last = now
+      const raw = now - last, dt = Math.min(0.05, raw / 1000); last = now
       const target = finishFrameIO()
       sp += (target - sp) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(target - sp) < 1e-4) sp = target
 
@@ -350,6 +358,8 @@ export function openProjectViewer(p) {
       if (introStart >= 0 && !RM) { const t = clamp((now - introStart) / 2400); f = Math.pow(1 - t, 3) }
       else if (introStart < 0 && !RM) f = 1
       U.uFade.value = RM ? 1 : clamp(1 - f * 1.15)
+      /* once the picture is fully faded in nothing is see-through any more: drop alpha blending and sorting for every panel */
+      if (!solid && U.uFade.value >= 1) { solid = true; mats.forEach((m) => { m.transparent = false; m.depthWrite = true }) }
 
       camAt(sp, cp)
       camera.position.set(cp[0] * mult, cp[1] * mult + 1.6 * f, cp[2] * mult + 6 * f); camera.lookAt(0, 0, 0)
@@ -358,9 +368,11 @@ export function openProjectViewer(p) {
       /* speed lines follow how fast the cylinder turns (per 60 Hz frame, like the original) */
       const vel = (cyl.rotation.y - lastRot) / Math.max(dt * 60, 0.001); lastRot = cyl.rotation.y
       const spinning = Math.abs(vel) > 0.0001, sp100 = Math.abs(vel) * 100
+      let lines = 0
       for (const u of parts) {
         const goal = spinning && !RM ? Math.min(sp100 * 3, 0.95) : 0
-        u.m.opacity += (goal - u.m.opacity) * 0.15
+        u.m.opacity += (goal - u.m.opacity) * 0.15; if (u.m.opacity < 0.003 && goal === 0) u.m.opacity = 0
+        if (u.m.opacity > lines) lines = u.m.opacity
         if (spinning) {
           u.base += vel * u.speed * 1.5
           const a = u.attr.array
@@ -368,14 +380,22 @@ export function openProjectViewer(p) {
           u.attr.needsUpdate = true
         }
       }
+      /* nothing moved (no scroll, intro over, lines gone): do not redraw, so the phone stays cool and the next scroll starts at full speed */
+      if (!(force || sp !== lastSp || f !== lastF || spinning || lines > 0)) return
+      force = false; lastSp = sp; lastF = f
       renderer.render(scene, camera)
 
+      /* adaptive resolution: if frames take longer than ~24 ms, lower the pixel ratio a little (never below 0.8) until it is smooth again */
+      if (raw < 100) ema += (raw - ema) * 0.1
+      if (ema > 24 && pr > 0.8 && now > coolUntil) { pr = Math.max(0.8, pr - 0.2); renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); coolUntil = now + 900; ema = 16.7; force = true }
+
       /* text moments: each owns a quarter of the scroll window of a 5-screen page (the original's maths), fade in 20% / hold 60% / fade out 20%; the last one stays */
-      const raw = sp * 4 / 1.25
+      const raw4 = sp * 4 / 1.25
       blocks.forEach((b, i) => {
-        const l = clamp(raw - i), o = l < 0.2 ? E.smooth(l / 0.2) : l < 0.8 ? 1 : E.smooth((1 - l) / 0.2)
+        const l = clamp(raw4 - i), o = l < 0.2 ? E.smooth(l / 0.2) : l < 0.8 ? 1 : E.smooth((1 - l) / 0.2)
+        const os = o.toFixed(3); if (b._o === os) return; b._o = os
         const y = (1 - o) * 16 * (l < 0.5 ? 1 : -1)
-        b.style.opacity = o.toFixed(3); b.style.transform = `translate3d(-50%,${y.toFixed(1)}px,0)`
+        b.style.opacity = os; b.style.transform = `translate3d(-50%,${y.toFixed(1)}px,0)`; b.style.visibility = o < 0.004 ? 'hidden' : 'visible'
       })
       barFill.style.transform = `scaleY(${sp.toFixed(4)})`
       hint.classList.toggle('on', ready && introStart >= 0 && sp < 0.03)
@@ -415,7 +435,7 @@ export function openProjectViewer(p) {
     await cover(); label(true)
     gfx && gfx.dispose(); gfx = null
     stage.classList.remove('on'); removeEventListener('keydown', onKey, true)
-    inerted.forEach(([c, v]) => { c.inert = v })
+    inerted.forEach(([c, v]) => { c.inert = v; c.style.visibility = c._pvVis || '' })
     try { (p.trigger && p.trigger.isConnected ? p.trigger : document.body).focus({ preventScroll: true }) } catch (e) {}
     await new Promise((r) => setTimeout(r, RM ? 0 : 260)); label(false)
     await reveal(); root.remove(); active = false
@@ -425,7 +445,7 @@ export function openProjectViewer(p) {
 
   /* ---- open: cover the screen, load, then reveal with the intro ---- */
   ;(async () => {
-    const covered = cover().then(() => { stage.classList.add('on'); label(true) })
+    const covered = cover().then(() => { stage.classList.add('on'); label(true); inerted.forEach(([c]) => { c._pvVis = c.style.visibility; c.style.visibility = 'hidden' }) })
     const imgsP = loadShots(p.n, p.first, p.shots, (n) => { wlSmall.textContent = 'Loading · ' + n + (n === 1 ? ' picture' : ' pictures') })
     const [imgs] = await Promise.all([imgsP, covered])
     if (!imgs.length) { close(); return }
