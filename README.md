@@ -34,24 +34,41 @@ No build step. Open the folder in VS Code and start the **Live Server** extensio
 ## Project structure
 
 ```
-index.html        content (search <!-- EDIT --> for the parts to change)
-style.css         theme variables at the top (:root), then all sections
-script.js         theme toggle, name, starfield, keyboard, motion, contact form, LINKS (GitHub / LinkedIn)
-work-book.js      the 3D book for Selected work (uses leafthrough.js)
-project-viewer.js full-screen 3D gallery that opens from the book
-keyboard3d.js     three.js keyboard in Play
-play-wall.js      Firestore "wall" of notes
-fluid.js          water ripple background (light theme)
-make-gallery.js   node make-gallery.js  ->  writes assets/images/gallery.json
-assets/           images, keyboard model, music, resume
+index.html            content (search <!-- EDIT --> for the parts to change)
+css/
+  style.css           theme variables at the top (:root), then all sections
+js/
+  script.js           theme toggle, name, starfield, logo, keyboard, motion, contact form, LINKS (GitHub / LinkedIn)
+  work-book.js        the 3D book for Selected work (phones: Open / Close projects)
+  project-viewer.js   full-screen 3D gallery that opens from the book
+  keyboard3d.js       three.js keyboard in Play
+  play-wall.js        Firestore "wall" of notes
+  fluid.js            water ripple background (light theme)
+  vendor/
+    anime.min.js      anime.js (animations)
+    leafthrough.js    LeafThrough page-turn library (MIT)
+tools/
+  make-gallery.js     node tools/make-gallery.js  ->  writes assets/images/gallery.json
+assets/               images, keyboard model, music, resume
 ```
+
+## Build for deploy
+
+```
+npm install       # once
+npm run build     # writes ./dist (your source files are not touched)
+```
+
+`build.mjs` bundles, minifies, obfuscates and base64-encodes the JS, minifies the CSS and HTML, and names the files by content hash (no sourcemaps).
+Cloudflare: build command `npm install && npm run build`, deploy command `npx wrangler deploy --assets=./dist --name <your-worker>`.
+Add `node_modules` and `dist` to `.gitignore`. If you add a `_headers` file with a Content-Security-Policy, `script-src` must allow `blob:` (the encoded modules load through a Blob URL).
 
 ## Editing
 
 * **GitHub / LinkedIn links:** change `LINKS` at the top of `script.js`. The hero and Contact section both read from it.
 * **Certifications, hackathons, coursework:** copy the commented `<li class="tl-i">` template at the bottom of the Experience section in `index.html`.
 * **Problem solved / my role per project:** the `data-problem` and `data-role` attributes on each project `<li class="card">` in `index.html`.
-* **Project pictures:** put screenshots in `assets/images/projectN/` and run `node make-gallery.js`.
+* **Project pictures:** put screenshots in `assets/images/projectN/` and run `node tools/make-gallery.js`.
 
 ## Accessibility and responsiveness
 

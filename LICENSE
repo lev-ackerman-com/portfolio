@@ -1,0 +1,64 @@
+Levy Manzano Portfolio – Source-Available License
+
+Copyright (c) 2026 Levy Manzano. All rights reserved.
+
+This repository contains the source code, design, text, images, logo ("LW" mark),
+resume files and other original material of the personal portfolio website of
+Levy Manzano ("the Owner"), published at https://portfolio.levyproject.workers.dev/
+(the "Work").
+
+1. WHAT YOU MAY DO
+   You may, free of charge:
+   a) view and read the source code for learning and for evaluating the Owner's
+      skills (for example, as a recruiter, instructor or fellow student);
+   b) run the Work locally on your own computer for personal study;
+   c) quote short excerpts of the code, with a visible credit to the Owner and a
+      link to this repository.
+
+2. WHAT YOU MAY NOT DO
+   Without the Owner's prior written permission, you may not:
+   a) copy, host, publish or redistribute the Work, or a substantial part of it,
+      whether changed or unchanged, as your own website, portfolio, template or
+      product;
+   b) use the Owner's name, photo, logo, resume, project descriptions, project
+      screenshots or any other personal content to present yourself or anyone
+      else;
+   c) sell, sublicense, rent or otherwise commercially exploit the Work;
+   d) remove or change this license, copyright notices or credits;
+   e) use the Work to train, fine-tune or build datasets for machine-learning
+      models, or scrape it in bulk;
+   f) try to pass the Work off as your own.
+
+3. THIRD-PARTY COMPONENTS
+   The Work includes libraries and ideas by other people (anime.js, three.js,
+   LeafThrough, Simple Icons and others). They are NOT covered by this license.
+   Each keeps its own license and copyright, listed in THIRD-PARTY-NOTICES.txt.
+   Their license terms apply to those parts, and nothing here limits your rights
+   under them.
+
+4. PROJECTS SHOWN IN THE PORTFOLIO
+   The projects displayed (Levy Streaming, Omen, Barra's Transportation, Noirwear
+   Inventory, Levywear, Noirwear Store) belong to their own repositories and
+   owners, some of them group work. Their names, brands and screenshots are shown
+   only to describe the Owner's work. This license grants no rights to them.
+
+5. NO WARRANTY
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+   AND NON-INFRINGEMENT. IN NO EVENT SHALL THE OWNER BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR ITS USE.
+
+6. TERMINATION
+   Any breach of this license ends your permission automatically. You must then
+   stop using the Work and delete all copies.
+
+7. PERMISSION AND CONTACT
+   To ask for permission (for example, to reuse a part of the Work), write to:
+   itslevyackerman@gmail.com
+   Permission is only valid if it is given in writing by the Owner.
+
+8. GENERAL
+   If any part of this license is found unenforceable, the rest stays in effect.
+   Rights not expressly granted are reserved by the Owner. This license is
+   governed by the laws of the Republic of the Philippines.

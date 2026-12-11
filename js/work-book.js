@@ -1,7 +1,7 @@
 /* Selected work as a 3D book, using LeafThrough by Dmytro Barylo (MIT, https://github.com/dmtrbrl/leafthrough).
    Pages are drawn on canvases from the project cards in index.html (title, text, icons, screenshot).
    Scroll turns the pages; you can also drag, click the pages, or use the arrow keys when the book is focused. */
-import { LeafThrough } from './leafthrough.js'
+import { LeafThrough } from './vendor/leafthrough.js'
 import { openProjectViewer, resolveShots } from './project-viewer.js'
 
 const sec = document.querySelector('#work')
@@ -222,7 +222,10 @@ async function start() {
   show(0)
 
   /* scroll -> page (only when the section is pinned) */
-  const pinned = () => getComputedStyle(sticky).position === 'sticky'
+  /* phones / tablets (<900px): the book is NOT pinned and NOT locked. "Open projects" opens it, "Close projects" closes it. */
+  const mq = matchMedia('(max-width:899px)'), mobile = () => mq.matches
+  let mopen = false, mbusy = false, mlock = false /* book opened / an open-close animation is running / page scroll frozen */
+  const pinned = () => !mobile() && getComputedStyle(sticky).position === 'sticky'
   const hh = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 56
   const span = () => sec.getBoundingClientRect().height - sticky.offsetHeight
   const progress = () => { const r = sec.getBoundingClientRect(), s = span(); return s > 0 ? Math.min(1, Math.max(0, (hh() - r.top) / s)) : 0 }
@@ -301,6 +304,7 @@ async function start() {
   }, { passive: true })
   const closeBook = sec.querySelector('.bookclose'), hint = sec.querySelector('.bookscroll')
   const updateLock = () => {
+    if (mobile()) { sec.classList.remove('mlock'); hint && hint.classList.remove('on'); closeBook && closeBook.classList.add('on'); return }   /* phones: see mui() below */
     const last = atLast()
     sec.classList.toggle('mlock', inside() && !last)               /* CSS: touch-action:none while locked (not on the last page) */
     if (closeBook) closeBook.classList.toggle('on', !off && !spread() && pinned() && progress() < 1 && !last)   /* the last page needs no Close book: the mouse takes its place */
@@ -318,9 +322,9 @@ async function start() {
     sx = e.touches[0].clientX; sy = e.touches[0].clientY
   }, { passive: true })
   sec.addEventListener('touchmove', (e) => {
-    if (sdone || off || !pinned()) return
+    if (sdone || off || !(pinned() || (mobile() && mopen && !mbusy))) return
     const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy
-    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) { sdone = true; turn(dx < 0 ? 1 : -1) }
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.1) { sdone = true; if (mobile()) { const t = posNow() + (dx < 0 ? 1 : -1); if (t >= 0 && t <= maxPos() && !book.turning) (dx < 0 ? book.next() : book.prev()) } else turn(dx < 0 ? 1 : -1) }
   }, { passive: true })
 
   /* next button: click = next page (on the last page: reveal "Best project"); the ring fills with scroll progress */
@@ -330,18 +334,18 @@ async function start() {
   const updateNext = () => {
     if (!nextBtn) return
     const p = progress(), revealed = !!(best && best.classList.contains('on')) || (p > REVEAL_AT && posNow() === maxPos())
-    nextBtn.classList.toggle('on', pinned() && p < 1 && !revealed)
-    const last = posNow() === maxPos()
+    nextBtn.classList.toggle('on', mobile() ? mopen && !mbusy && posNow() < maxPos() : pinned() && p < 1 && !revealed)
+    const last = !mobile() && posNow() === maxPos()
     const hint = sec.querySelector('.bookscroll')                           /* bouncing mouse: the book is finished, keep scrolling (two-page layout only; phones use Close book) */
     if (hint && spread()) hint.classList.toggle('on', pinned() && p < 1 && last && !(best && best.classList.contains('on')))
     nextBtn.classList.toggle('last', last)
     const label = last ? 'Play' : 'Next'
     if (nextTxt && nextTxt.textContent !== label) { nextTxt.textContent = label; nextBtn.setAttribute('aria-label', last ? 'Go to Play' : 'Next page') }
-    nextBtn.style.setProperty('--p', Math.min(1, p / REVEAL_AT).toFixed(3))
+    nextBtn.style.setProperty('--p', (mobile() ? Math.min(1, posNow() / Math.max(1, maxPos())) : Math.min(1, p / REVEAL_AT)).toFixed(3))
   }
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
-      if (book.turning) return
+      if (book.turning || mbusy) return
       arm()
       if (posNow() < maxPos()) { book.next(); return } /* pagechange moves the scroll to match */
       const pl = document.querySelector('#play'); lockUntil = 0
@@ -358,12 +362,12 @@ async function start() {
   const updatePrev = () => {
     if (!prevBtn) return
     const atEnd = !!(best && best.classList.contains('on'))
-    prevBtn.classList.toggle('on', pinned() && progress() < 1 && posNow() > 0 && !atEnd)
+    prevBtn.classList.toggle('on', mobile() ? mopen && !mbusy && posNow() > 0 : pinned() && progress() < 1 && posNow() > 0 && !atEnd)
     prevBtn.style.setProperty('--p', Math.min(1, Math.max(0, 1 - (Math.max(1, projectNow()) - 1) / data.length)).toFixed(3))      /* Prev is the mirror of Next: FULL at the first project, empties toward the end */
   }
   const updateTabs = () => { const p = projectNow(); tabs.forEach((t) => t.classList.toggle('on', +t.dataset.go + 1 === p)) }
   if (prevBtn) {
-    prevBtn.addEventListener('click', () => { if (book.turning) return; arm(); if (posNow() > 0) book.prev() })
+    prevBtn.addEventListener('click', () => { if (book.turning || mbusy) return; arm(); if (posNow() > 0) book.prev() })
     addEventListener('scroll', updatePrev, { passive: true }); addEventListener('resize', updatePrev)
     book.addEventListener('pagechange', () => requestAnimationFrame(updatePrev)); updatePrev()
   }
@@ -372,7 +376,8 @@ async function start() {
     const n = +t.dataset.go + 1, d = data[n - 1]; if (!d) return
     arm(); best && best.classList.remove('on'); host.classList.remove('aside')
     const page = 2 * n - 1, pos = spread() ? n : page
-    if (pinned()) { lockUntil = performance.now() + 1500; scrollTo({ top: target(pos), behavior: 'smooth' }) }
+    if (mobile()) { if (!mopen || mbusy) return }                                  /* phones: the page never scrolls, only the book turns */
+    else if (pinned()) { lockUntil = performance.now() + 1500; scrollTo({ top: target(pos), behavior: 'smooth' }) }
     else { const r = sec.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - hh() + ((pos + 0.5) / (maxPos() + 1)) * BOOK_SHARE * span(), behavior: 'smooth' }) }
     if (book.page !== page) fastGo(page, 3)
   }))
@@ -400,7 +405,57 @@ async function start() {
   }
   arm = () => rearm(true)
   if (closeX) closeX.addEventListener('click', release)
-  if (closeBook) closeBook.addEventListener('click', release)
+  /* ---- phones: Open projects / Close projects ---- */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  const mui = () => {
+    sec.classList.toggle('mopen', mopen)
+    doc.classList.toggle('work-locked', mlock)                                /* CSS: page scroll frozen while the book is open */
+    if (closeBook) {
+      const shut = !(mopen || mlock)                                          /* still says "Close projects" until the closing animation is done */
+      closeBook.textContent = shut ? 'Open projects' : 'Close projects'
+      closeBook.disabled = mbusy
+      closeBook.setAttribute('aria-expanded', String(!shut))
+      closeBook.setAttribute('aria-label', shut ? 'Open the projects book' : 'Close the projects book and scroll the page again')
+    }
+    updateNext(); updatePrev(); updateLock()
+  }
+  const scrollSettled = () => new Promise((ok) => {                           /* resolves when the smooth scroll has stopped */
+    let last = scrollY, still = 0; const t0 = performance.now()
+    const tick = () => {
+      if (Math.abs(scrollY - last) < 1) still++; else { still = 0; last = scrollY }
+      if (still >= 6 || performance.now() - t0 > 1200) ok(); else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const mopenBook = async () => {
+    if (mopen || mbusy) return
+    mbusy = true; mui()
+    const top = scrollY + sec.getBoundingClientRect().top - hh()              /* bring the section under the header first */
+    if (Math.abs(top - scrollY) > 4) { scrollTo({ top, behavior: 'smooth' }); await scrollSettled() }
+    mopen = true; mlock = true; mbusy = false; mui()                          /* controls appear, page scroll is frozen */
+    if (book.page !== 0) book.goTo(0)
+    book.next()                                                               /* the cover opens */
+  }
+  const mcloseBook = async () => {
+    if (!mopen || mbusy) return
+    mbusy = true; mopen = false; mui()                                        /* controls fade out */
+    fastGo(0, 5)                                                              /* the book really closes: its leaves turn back to the cover */
+    const t0 = performance.now()
+    while (performance.now() - t0 < 3500) { await sleep(90); if (book.page === 0 && !book.turning && performance.now() - t0 > 300) break }
+    await sleep(150)
+    mlock = false; mbusy = false; mui()                                       /* page scrolls again */
+  }
+  const mreset = () => {                                                      /* no animation: menu link, or the window changed size */
+    if (!mopen && !mlock && !mbusy) return
+    mopen = false; mlock = false; mbusy = false
+    if (book.page !== 0) book.goTo(0)
+    mui()
+  }
+  /* iOS ignores overflow:hidden, so touches that would scroll the page are stopped while the book is open (the Enlarge viewer keeps its own scrolling) */
+  document.addEventListener('touchmove', (e) => { if (mlock && !(e.target.closest && e.target.closest('.pv'))) e.preventDefault() }, { passive: false })
+  mq.addEventListener('change', () => { mreset(); mui(); kick() })
+  if (closeBook) closeBook.addEventListener('click', () => (mobile() ? (mopen ? mcloseBook() : mopenBook()) : release()))
+  mui()
   addEventListener('scroll', updateLock, { passive: true }); addEventListener('resize', updateLock)
   book.addEventListener('pagechange', () => requestAnimationFrame(updateLock)); updateLock()
   /* a menu link (About, Skills, Contact ...) takes the reader somewhere else: the book sleeps while the page travels, and wakes up when the scroll has stopped */
@@ -408,6 +463,7 @@ async function start() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[href^="#"]'), id = a && a.getAttribute('href')
     if (!a || !id || id.length < 2 || id === '#work' || a.closest('#work')) return
+    if (mobile()) { mreset(); return }                                     /* phones: a menu link frees the page at once */
     if (!off) { off = true; offMode = 'nav'; best && best.classList.remove('on') }
     if (offMode === 'nav') wakeAfter()
   }, true)

@@ -1,0 +1,54 @@
+Third-party notices – Levy Manzano Portfolio
+
+This site uses the open-source software and ideas below. Each belongs to its own
+authors and is used under its own license. The original copyright notices must stay
+with the software.
+
+--------------------------------------------------------------------------------
+anime.js 4.5.0 – https://animejs.com
+  Copyright (c) Julian Garnier. MIT License.
+
+three.js – https://threejs.org  (loaded from cdn.jsdelivr.net)
+  Copyright (c) three.js authors. MIT License.
+
+LeafThrough – https://github.com/dmtrbrl/leafthrough
+  Copyright (c) Dmytro Barylo. MIT License.   (3D book, js/vendor/leafthrough.js)
+
+Cinematic 3D Scroll Experiences with GSAP – Codrops
+  Joseph Santa Maria. MIT License.   (the idea behind the project viewer, rebuilt from scratch)
+
+webgl-fluid-lab – https://github.com/tahabakri/webgl-fluid-lab
+  tahabakri. MIT License.   (the idea behind the water ripples, rewritten)
+
+"Creative Agency Website Template" by 8B – MIT License.   (name wordmark)
+
+SERRAFORM template – MIT License.   (motion kit)
+
+Firebase JS SDK – https://firebase.google.com
+  Copyright Google LLC. Apache License 2.0.   (visitor wall, loaded from gstatic.com)
+
+Simple Icons – https://simpleicons.org
+  Logos are trademarks of their respective owners. Icons are under CC0 1.0.
+
+Fonts (Google Fonts): Anybody, Instrument Sans, Mozilla Headline – SIL Open Font License 1.1.
+
+--------------------------------------------------------------------------------
+MIT License (applies to every component marked "MIT License" above, each with its own
+copyright holder named there)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be included in all copies
+or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

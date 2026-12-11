@@ -1,0 +1,5 @@
+© 2026 Levy Manzano. All rights reserved.
+Source code, design, text and images of this portfolio may not be copied, reused or
+redistributed without written permission. Viewing for learning and evaluation is welcome.
+Third-party components keep their own licenses: see THIRD-PARTY-NOTICES.txt.
+Contact: itslevyackerman@gmail.com

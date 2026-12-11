@@ -45,7 +45,7 @@ function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=
 function draw(){
   cx.clearRect(0,0,W,H);if(!isDark())return;const near=[];
   for(const s of S){
-    if(!RM){s.y+=s.v*s.z;if(s.y>H+5)s.y=-5}
+    if(!RM){s.y+=s.v*s.z*sdt;if(s.y>H+5)s.y=-5}
     const x=s.x-M.nx*s.z*24,y=s.y-M.ny*s.z*24;
     cx.fillStyle=`rgba(${col},${.25+s.z*.6})`;cx.beginPath();cx.arc(x,y,s.z*1.5,0,6.283);cx.fill();
     if(Math.hypot(x-M.x,y-M.y)<150)near.push([x,y]);
@@ -55,10 +55,10 @@ function draw(){
     if(d<110){cx.strokeStyle=`rgba(${col},${.35*(1-d/110)})`;cx.beginPath();cx.moveTo(...near[i]);cx.lineTo(...near[j]);cx.stroke()}
   }
 }
-let raf=0,lt=0;function loop(t=performance.now()){if(CO&&t-lt<32){raf=isDark()?requestAnimationFrame(loop):0;return}lt=t;draw();raf=isDark()?requestAnimationFrame(loop):0}
-const wakeSky=()=>{if(!RM&&!raf&&!document.hidden&&isDark())loop()};
+let raf=0,lt=0,sdt=1;function loop(t=performance.now()){sdt=lt?Math.min(3,(t-lt)/16.667):1;lt=t;draw();raf=isDark()?requestAnimationFrame(loop):0}
+const wakeSky=()=>{if(!RM&&!raf&&!document.hidden&&isDark()){lt=0;loop()}};
 size();let sw0=innerWidth;addEventListener('resize',()=>{if(innerWidth===sw0)return;sw0=innerWidth;size()});
-if(RM)draw();else{loop();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);raf=0;if(!document.hidden)loop()})}
+if(RM)draw();else{loop();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);raf=0;lt=0;if(!document.hidden)loop()})}
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;M.x=e.clientX;M.y=e.clientY;M.nx=e.clientX/W-.5;M.ny=e.clientY/H-.5;glow.style.opacity=1;glow.style.transform=`translate(${e.clientX}px,${e.clientY}px)`});
 document.addEventListener('pointerleave',()=>{M.x=M.y=-999;glow.style.opacity=0});
 /* about: interactive keyboard (type on your keyboard or tap the keys) */
@@ -126,11 +126,10 @@ const hit=(k,s)=>{const t=performance.now();if(s>380&&t-lastHit>70){lastHit=t;cl
    Their float clock (vt) is frozen during the scroll, so they resume exactly where they were, without a jump. */
 let vt=0;
 function frame(now){
-  if(MOB&&now-last<14){requestAnimationFrame(frame);return}                 /* phones: up to 60 fps */
-  const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=false;last=now;                               /* the keys keep floating while the page scrolls */
+    const dt=Math.min(.033,(now-last)/1000),sx=scrollX,sy=scrollY,calm=false;last=now;                               /* the keys keep floating while the page scrolls */
   if(calm&&!F.some(k=>k.drag||k.free>0)){requestAnimationFrame(frame);return}  /* scrolling: touch nothing, the browser scrolls the keys with the page */
   if(!calm)vt+=dt;const t=MOB?vt:now/1000;
-  if(!calm&&!(tk++%20))meas();
+  if(!calm&&now-tk>330){tk=now;meas()}
   let busy=near;
   for(const k of F){
     let ox=0,oy=0;
@@ -158,7 +157,7 @@ function frame(now){
   for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];
     if(a.sc<.3||b.sc<.3||(calm&&!(a.free>0||a.drag||b.free>0||b.drag)))continue;
     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=(a.r+b.r)*.92;if(d>=m*(a.free>0||a.drag||b.free>0||b.drag?1:1.25)||!d)continue;
-    if(!(a.free>0||a.drag||b.free>0||b.drag)){const f=(m*1.25-d)*14*.033,nx=dx/d,ny=dy/d;a.vx-=nx*f;a.vy-=ny*f;b.vx+=nx*f;b.vy+=ny*f;continue}
+    if(!(a.free>0||a.drag||b.free>0||b.drag)){const f=(m*1.25-d)*14*dt,nx=dx/d,ny=dy/d;a.vx-=nx*f;a.vy-=ny*f;b.vx+=nx*f;b.vy+=ny*f;continue}
     const nx=dx/d,ny=dy/d,ov=m-d,am=a.drag?0:1,bm=b.drag?0:1,tm=am+bm;if(!tm)continue;
     a.x-=nx*ov*am/tm;a.y-=ny*ov*am/tm;b.x+=nx*ov*bm/tm;b.y+=ny*ov*bm/tm;
     const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
@@ -377,11 +376,14 @@ if(wm){const W=112,sp=[...wm.querySelectorAll('span')];
       wm.addEventListener('pointermove',e=>{hov=true;const w=sp.map(s=>{const r=s.getBoundingClientRect(),k=Math.abs(e.clientX-(r.left+r.width/2))/Math.max(1,r.width*1.6);return Math.exp(-k*k)}),av=w.reduce((a,b)=>a+b,0)/w.length;
         w.forEach((v,i)=>{tg[i]=Math.max(50,Math.min(150,W+(v-av)*62))});go()});
       wm.addEventListener('pointerleave',()=>{hov=false;tg.fill(W);go()})}}}
-const lm=document.querySelector('header [data-draw]');
-if(A&&!RM&&lm){const d=svg.createDrawable(lm);utils.set(d,{draw:'0 0'});animate(d,{draw:'0 1',duration:1100,ease:'inOutQuart',delay:200})}
+/* logo mark "LW": the L draws first, then the W (two strokes, one after the other) */
+const lm=document.querySelectorAll('header [data-draw]');
+if(A&&!RM&&lm.length){const d=svg.createDrawable('header [data-draw]');utils.set(d,{draw:'0 0'});[[650,200],[1000,780]].forEach(([duration,delay],i)=>d[i]&&animate(d[i],{draw:'0 1',duration,ease:'inOutQuart',delay}))}
 /* scroll progress bar */
 const bar=$('#bar'),prog=()=>{bar.style.transform=`scaleX(${scrollY/Math.max(1,root.scrollHeight-innerHeight)})`};
 addEventListener('scroll',prog,{passive:true});prog();
+/* footer year */
+const yrEl=$('#yr');if(yrEl)yrEl.textContent=new Date().getFullYear();
 })();
 /* background music: light theme = song1, dark theme = song2 (each loops).
    Browsers block sound until the visitor interacts, so it starts on the first click/tap/key. The music button pauses it (remembered). */

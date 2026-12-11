@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers (static assets). Deploy the BUILT site in ./dist, not the source files.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./dist"
+  }
+}
