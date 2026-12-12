@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* light mode by default; dark only if the visitor chose it with the toggle */
 try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script>/* opening screen: shown only when JS runs (intro.js removes it) */
+document.documentElement.setAttribute('data-intro','')</script>
 <title>Levy Manzano – Web Developer</title>
 <link rel="icon" href="assets/icons/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
@@ -21,8 +23,19 @@ try{history.scrollRestoration='manual';var nv=performance.getEntriesByType('navi
 if(CSS.supports('animation-timeline:view()')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.dataset.live=''</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/intro.css">
 </head>
 <body>
+<!-- Opening screen: a low camera in a dim hallway with a door at the far end. Edit the text here. Styles: css/intro.css, logic: js/intro.js -->
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" aria-describedby="intro-d">
+  <canvas class="bk-gl" aria-hidden="true"></canvas><div class="bk-shade" aria-hidden="true"></div>
+  <div class="bk-top" aria-hidden="true"><span>Level 0</span><span>Portfolio 2026</span></div>
+  <div class="bk-ui">
+    <h2 id="intro-t">Levy Manzano</h2>
+    <p class="bk-sub" id="intro-d">Web developer from Bacoor, Philippines, looking for an internship.</p>
+    <button class="bk-open" id="intro-open" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Open Portfolio</button>
+  </div>
+</div>
 <canvas id="sky" aria-hidden="true"></canvas><canvas id="fluid" aria-hidden="true"></canvas><div id="glow" aria-hidden="true"></div><header>
   <a class="srf-logo-link" href="#hero" aria-label="Levy Works"><svg class="srf-logo-mark" viewBox="0 0 42 32" fill="none" aria-hidden="true"><path data-draw="" d="M5 7V25H14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path data-draw="" d="M19 7L23.25 25L27.5 11L31.75 25L36 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="srf-logo-word" aria-hidden="true">Levy Works</span></a>
   <nav><div class="navlinks" id="navlinks"><a href="#resume">Resume</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#work">Work</a><a href="#contact">Contact</a></div><button id="music" aria-pressed="false" aria-label="Toggle background music"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button><button id="theme" aria-label="Toggle light or dark theme">◐</button><button id="menu" aria-expanded="false" aria-controls="navlinks" aria-label="Open menu"><span></span><span></span></button></nav>
@@ -220,6 +233,7 @@ if(CSS.supports('animation-timeline:view()')&&!matchMedia('(prefers-reduced-moti
 </footer>
 <script src="js/vendor/anime.min.js"></script>
 <script src="js/script.js"></script>
+<script src="js/intro.js"></script>
 <script src="js/fluid.js"></script>
 <script type="module" src="js/work-book.js"></script>
 <script type="module" src="js/play-wall.js"></script>

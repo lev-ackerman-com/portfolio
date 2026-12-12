@@ -804,10 +804,8 @@ header #bar{position:absolute;left:0;right:0;top:auto;bottom:-1px;height:3px;z-i
 
 /* ===== phones: locked book (no scrolling), "Close book" button, bouncing mouse after it ===== */
 .bookclose{display:none}
-@media(max-width:899px){
-  /* while the book is locked the browser may not pan the page at all: swipe left/right, numbers and arrows are used instead */
-  #work.mlock .sticky{touch-action:none}
-  /* the X at the top is replaced by the button at the bottom */
+@media all{
+  /* the X / "Close book" pill at the top is replaced by the Open / Close projects button at the bottom (all screens) */
   .has-book .wclose{display:none}
   .has-book .bookclose{display:inline-flex;align-items:center;justify-content:center;position:absolute;left:50%;top:var(--cb,60%);translate:-50% 8px;z-index:6;padding:.6rem 1.3rem;border:1px solid var(--rule);border-radius:999px;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--fg);font:600 .75rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,translate .35s,background .2s,color .2s}
   .has-book .bookclose.on{opacity:1;translate:-50% 0;pointer-events:auto}
@@ -819,11 +817,10 @@ header #bar{position:absolute;left:0;right:0;top:auto;bottom:-1px;height:3px;z-i
    The book is no longer pinned and no longer locks the page while you scroll past it. It sits closed (cover only) with an
    "Open projects" button. Opening it shows the controls (numbers, Prev / Next, title, links) and freezes page scrolling;
    "Close projects" turns the book back to its cover with the closing animation and frees the page again. */
-html.work-locked{overflow:hidden;overscroll-behavior:none}
-@media(max-width:899px){
+html.work-locked{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable}
+@media all{
   [data-live] #work,[data-live] #work.released{height:auto}              /* no 720vh scroll track */
   [data-live] #work .sticky{position:relative;top:0}                      /* not pinned: the page scrolls past it normally */
-  #work.mopen .sticky{touch-action:none}                                  /* while open, swipes turn the pages */
   /* closed: only the cover and the button. The controls keep their space (no jump) but are hidden */
   #work:not(.mopen) .wtabs,#work:not(.mopen) .bookcap,#work:not(.mopen) .bookside{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .3s,visibility 0s .3s!important}
   #work.mopen .wtabs,#work.mopen .bookcap{transition:opacity .35s}
@@ -833,6 +830,9 @@ html.work-locked{overflow:hidden;overscroll-behavior:none}
   #work.has-book:not(.mopen) .bookclose{background:var(--acc);border-color:var(--acc);color:var(--bg)}
   #work.has-book .bookclose:disabled{opacity:.55;pointer-events:none}
 }
+
+/* while the book is open, swipes turn the pages */
+#work.mopen .sticky{touch-action:none}
 
 /* phones / tablets: keep every frame cheap so scrolling and animation can follow the screen's refresh rate (90 / 120 Hz).
    Blur and backdrop-filter are the most expensive things a phone GPU is asked to redraw on every scroll frame, so they are replaced by flat colour. */
@@ -854,3 +854,11 @@ html.work-locked{overflow:hidden;overscroll-behavior:none}
   .wclose{width:auto;height:2.3rem;padding:0 1.05rem;border-radius:999px;margin-left:.7rem;white-space:nowrap;font:600 .72rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
   .wclose:disabled{opacity:.55;pointer-events:none}
 }
+
+/* ===== header: sound + theme (+ menu) buttons sit close together; the gap between the links and the buttons stays ===== */
+@media(min-width:701px){
+  nav{gap:0}
+  .navlinks{margin-right:clamp(1rem,2.6vw,2.2rem)}
+  #music{margin-right:.4rem}
+}
+@media(max-width:700px){nav{gap:.35rem}}

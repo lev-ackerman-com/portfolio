@@ -32,7 +32,7 @@ const fit=(force)=>{const ms=[...document.querySelectorAll('.mark')],w0=innerWid
   ms.forEach((m,i)=>{m.style.fontSize=(400*box[i]*.97/sw[i])+'px'})};
 let fq=0;const refit=(force)=>{cancelAnimationFrame(fq);fq=requestAnimationFrame(()=>fit(force))};
 fit(true);
-{let went=false;const go=()=>{if(went)return;went=true;fit(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const h=document.getElementById('hero');h&&h.classList.add('name-go')}))};
+{let went=false;const go=()=>{if(went)return;if(document.documentElement.hasAttribute('data-intro')&&!document.documentElement.hasAttribute('data-opened')){addEventListener('portfolio:open',go,{once:true});return}went=true;fit(true);requestAnimationFrame(()=>requestAnimationFrame(()=>{const h=document.getElementById('hero');h&&h.classList.add('name-go')}))};
  document.fonts.ready.then(go);setTimeout(go,1500)}
 document.fonts.addEventListener('loadingdone',()=>refit(true));addEventListener('resize',()=>refit(false));
 /* pause the echo sway while the hero is off screen */
@@ -439,6 +439,8 @@ const first=e=>{if(e.target.closest&&e.target.closest('#music'))return;if(want&&
   if(playing||!want)['pointerdown','keydown','touchstart'].forEach(t=>removeEventListener(t,first,true))};
 ['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,first,true));
 if(want)play();/* works if the browser allows autoplay; otherwise the first interaction does it */
+/* the intro's Open Portfolio button turns the music on (even if it was switched off before) */
+window.__music={start(){want=true;try{localStorage.setItem('music','on')}catch(e){}if(!playing){a.volume=VOL;play()}else ui()}};
 btn.onclick=()=>{
   if(playing){want=false;a.pause();playing=false}else{want=true;a.volume=VOL;play()}
   try{localStorage.setItem('music',want?'on':'off')}catch(e){}ui()};

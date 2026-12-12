@@ -222,8 +222,10 @@ async function start() {
   show(0)
 
   /* scroll -> page (only when the section is pinned) */
-  /* phones / tablets (<900px): the book is NOT pinned and NOT locked. "Open projects" opens it, "Close projects" closes it. */
-  const mq = matchMedia('(max-width:899px)'), mobile = () => mq.matches
+  /* every screen (phone, tablet, laptop, PC): the book is NOT pinned. "Open projects" opens it, "Close projects" closes it.
+     (the name "mobile" is kept from the old code: it now means "open / close mode", which is always on)
+     While the book is open the page can NOT scroll: the wheel / swipe turns the pages. Only "Close projects" lets the page scroll again. */
+  const mq = matchMedia('(max-width:899px)'), mobile = () => true, lockable = () => true /* the page is frozen while the book is open, on every screen */
   let mopen = false, mbusy = false, mlock = false /* book opened / an open-close animation is running / page scroll frozen */
   const pinned = () => !mobile() && getComputedStyle(sticky).position === 'sticky'
   const hh = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 56
@@ -407,7 +409,7 @@ async function start() {
     doc.style.overflowAnchor = ''; lockUntil = 0; relayout(); kick(); updateNext && updateNext(); updatePrev(); updateLock()
   }
   arm = () => rearm(true)
-  if (closeX) closeX.addEventListener('click', () => (mobile() ? release() : deskClose()))
+  if (closeX) closeX.addEventListener('click', () => (mopen ? mcloseBook() : release()))
   /* ---- phones: Open projects / Close projects ---- */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const mui = () => {
@@ -435,7 +437,7 @@ async function start() {
     mbusy = true; mui()
     const top = scrollY + sec.getBoundingClientRect().top - hh()              /* bring the section under the header first */
     if (Math.abs(top - scrollY) > 4) { scrollTo({ top, behavior: 'smooth' }); await scrollSettled() }
-    mopen = true; mlock = true; mbusy = false; mui()                          /* controls appear, page scroll is frozen */
+    mopen = true; mlock = lockable(); mbusy = false; mui()                    /* controls appear; page scroll is frozen on phones / tablets only */
     if (book.page !== 0) book.goTo(0)
     book.next()                                                               /* the cover opens */
   }
@@ -475,8 +477,21 @@ async function start() {
   }
   /* iOS ignores overflow:hidden, so touches that would scroll the page are stopped while the book is open (the Enlarge viewer keeps its own scrolling) */
   document.addEventListener('touchmove', (e) => { if (mlock && !(e.target.closest && e.target.closest('.pv'))) e.preventDefault() }, { passive: false })
-  mq.addEventListener('change', () => { mreset(); mui(); kick() })
-  if (closeBook) closeBook.addEventListener('click', () => (mobile() ? (mopen ? mcloseBook() : mopenBook()) : deskClose()))
+  /* wheel (mouse / trackpad) while the book is open: one scroll gesture = one page, the page itself never moves */
+  let wacc = 0, wt = 0
+  document.addEventListener('wheel', (e) => {
+    if (!mlock || !e.deltaY || (e.target.closest && e.target.closest('.pv'))) return
+    e.preventDefault()
+    if (mbusy || book.turning || performance.now() < gestureLock) return
+    wacc += e.deltaY; clearTimeout(wt); wt = setTimeout(() => (wacc = 0), 180)
+    if (Math.abs(wacc) < 30) return
+    const dir = wacc > 0 ? 1 : -1; wacc = 0
+    const t = posNow() + dir; if (t < 0 || t > maxPos()) return
+    gestureLock = performance.now() + 700
+    dir > 0 ? book.next() : book.prev()
+  }, { passive: false })
+  mq.addEventListener('change', () => { kick() })
+  if (closeBook) closeBook.addEventListener('click', () => (mopen ? mcloseBook() : mopenBook()))
   mui()
   addEventListener('scroll', updateLock, { passive: true }); addEventListener('resize', updateLock)
   book.addEventListener('pagechange', () => requestAnimationFrame(updateLock)); updateLock()

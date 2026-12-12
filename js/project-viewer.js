@@ -432,13 +432,23 @@ export function openProjectViewer(p) {
   async function close() {
     if (closing) return; closing = true
     root.classList.remove('go'); wlB.textContent = 'Back to the book'; wlSmall.textContent = 'Closing'
-    await cover(); label(true)
-    gfx && gfx.dispose(); gfx = null
-    stage.classList.remove('on'); removeEventListener('keydown', onKey, true)
-    inerted.forEach(([c, v]) => { c.inert = v; c.style.visibility = c._pvVis || '' })
-    try { (p.trigger && p.trigger.isConnected ? p.trigger : document.body).focus({ preventScroll: true }) } catch (e) {}
-    await new Promise((r) => setTimeout(r, RM ? 0 : 260)); label(false)
-    await reveal(); root.remove(); active = false
+    /* always finish: whatever fails in the middle, the viewer is removed and the page is given back */
+    try {
+      await cover(); label(true)
+      txt.style.display = 'none'; hint.style.display = 'none'; bar.style.display = 'none'      /* the text panels force visibility:visible, so they must be hidden explicitly */
+      try { gfx && gfx.dispose() } catch (e) {}
+      gfx = null
+      stage.classList.remove('on'); removeEventListener('keydown', onKey, true)
+      inerted.forEach(([c, v]) => { c.inert = v; c.style.visibility = c._pvVis || '' })
+      try { (p.trigger && p.trigger.isConnected ? p.trigger : document.body).focus({ preventScroll: true }) } catch (e) {}
+      await new Promise((r) => setTimeout(r, RM ? 0 : 260)); label(false)
+      await reveal()
+    } catch (e) { console.warn('project viewer: close', e) }
+    finally {
+      removeEventListener('keydown', onKey, true)
+      inerted.forEach(([c, v]) => { c.inert = v; c.style.visibility = c._pvVis || '' })
+      root.remove(); active = false
+    }
   }
   closeBtn.addEventListener('click', close)
   addEventListener('keydown', onKey, true)

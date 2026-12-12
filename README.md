@@ -2,9 +2,28 @@
 
 Portfolio of **Levy Manzano**, a third-year BS Information Technology student (Cavite State University, Bacoor) looking for a web developer internship.
 
-**Live site:** https://portfolio.levyproject.workers.dev/
-**Source code:** https://github.com/lev-ackerman-com/portfolio
-**Resume:** [PDF](assets/resume/Levy-Manzano-Resume.pdf) · [DOCX](assets/resume/Levy-Manzano-Resume.docx)
+[![Live site](https://img.shields.io/badge/LIVE_SITE-portfolio.levyproject.workers.dev-c2410c?style=for-the-badge&logo=cloudflare&logoColor=white)](https://portfolio.levyproject.workers.dev/)
+[![Source code](https://img.shields.io/badge/SOURCE_CODE-GitHub-1d1a16?style=for-the-badge&logo=github&logoColor=white)](https://github.com/lev-ackerman-com/portfolio)
+[![Resume PDF](https://img.shields.io/badge/RESUME-PDF-b30b00?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](assets/resume/Levy-Manzano-Resume.pdf)
+[![Resume DOCX](https://img.shields.io/badge/RESUME-DOCX-2b579a?style=for-the-badge&logo=googledocs&logoColor=white)](assets/resume/Levy-Manzano-Resume.docx)
+
+## Tech stack
+
+**Languages**
+
+![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=for-the-badge&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=for-the-badge&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=for-the-badge&logo=javascript&logoColor=black) ![Kotlin](https://img.shields.io/badge/Kotlin-7f52ff?style=for-the-badge&logo=kotlin&logoColor=white)
+
+**Front-end and 3D**
+
+![three.js](https://img.shields.io/badge/three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white) ![WebGL](https://img.shields.io/badge/WebGL-990000?style=for-the-badge&logo=webgl&logoColor=white) ![anime.js](https://img.shields.io/badge/anime.js-ff4b4b?style=for-the-badge) ![ES Modules](https://img.shields.io/badge/ES_Modules-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)
+
+**Back-end, database and cloud**
+
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-f38020?style=for-the-badge&logo=cloudflare&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=for-the-badge&logo=firebase&logoColor=black) ![Render](https://img.shields.io/badge/Render-46e3b7?style=for-the-badge&logo=render&logoColor=black)
+
+**Mobile and tools**
+
+![Android](https://img.shields.io/badge/Android-3ddc84?style=for-the-badge&logo=android&logoColor=white) ![Git](https://img.shields.io/badge/Git-f05032?style=for-the-badge&logo=git&logoColor=white) ![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white) ![VS Code](https://img.shields.io/badge/VS_Code-007acc?style=for-the-badge&logo=visualstudiocode&logoColor=white) ![esbuild](https://img.shields.io/badge/esbuild-ffcf00?style=for-the-badge&logo=esbuild&logoColor=black)
 
 ## Sections
 
@@ -20,16 +39,29 @@ Portfolio of **Levy Manzano**, a third-year BS Information Technology student (C
 
 ## Projects
 
-Levy Streaming (best project) · Omen (Android app) · Barra's Transportation · Noirwear Inventory · Levywear · Noirwear Store
-
-## Tech stack
-
-HTML, CSS, vanilla JavaScript (ES modules), Three.js, anime.js, WebGL2, Firebase Firestore (visitor wall), Cloudflare (hosting).
+| Project | What it is | Built with |
+|---|---|---|
+| Levy Streaming (best project) | Streaming site with its own login gateway and daily watch limits | ![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black) ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=flat-square&logo=firebase&logoColor=black) |
+| Omen | Android app of Levy Streaming | ![Kotlin](https://img.shields.io/badge/Kotlin-7f52ff?style=flat-square&logo=kotlin&logoColor=white) ![Android](https://img.shields.io/badge/Android-3ddc84?style=flat-square&logo=android&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![Firebase](https://img.shields.io/badge/Firebase-ffca28?style=flat-square&logo=firebase&logoColor=black) |
+| Barra's Transportation | Official site of a bus company: rentals, complaints, lost and found, feedback, route map | ![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black) |
+| Noirwear Inventory | Inventory and sales system with analytics and XML import / export | ![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black) |
+| Levywear | Streetwear storefront | ![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black) |
+| Noirwear Store | Clothing storefront (group project) | ![HTML5](https://img.shields.io/badge/HTML5-e34f26?style=flat-square&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572b6?style=flat-square&logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-f7df1e?style=flat-square&logo=javascript&logoColor=black) |
 
 ## Run it locally
 
-No build step. Open the folder in VS Code and start the **Live Server** extension on `index.html`
-(or run `npx serve .`). Opening the file directly can block the ES modules and the 3D keyboard model.
+No build step. Open the folder in VS Code and start the **Live Server** extension on `index.html` (or run `npx serve .`). Opening the file directly can block the ES modules and the 3D keyboard model.
+
+## Build for deploy
+
+```
+npm install       # once
+npm run build     # writes ./dist (your source files are not touched)
+```
+
+`build.mjs` bundles, minifies, obfuscates and base64-encodes the JS, minifies the CSS and HTML, and names the files by content hash (no sourcemaps).
+Cloudflare: build command `npm install && npm run build`, deploy command `npx wrangler deploy` (`wrangler.jsonc` points to `./dist`).
+Add `node_modules` and `dist` to `.gitignore`. If you add a `_headers` file with a Content-Security-Policy, `script-src` must allow `blob:` (the encoded modules load through a Blob URL).
 
 ## Project structure
 
@@ -41,9 +73,11 @@ build.mjs             npm run build -> dist/ (minify, obfuscate, encode, hash)
 package.json
 css/
   style.css           theme variables at the top (:root), then all sections
+  intro.css           opening hallway screen
 js/
+  intro.js            hallway + door shader, "Open Portfolio" button
   script.js           theme toggle, name, starfield, logo, keyboard, motion, contact form, LINKS (GitHub / LinkedIn)
-  work-book.js        the 3D book for Selected work (phones: Open / Close projects)
+  work-book.js        the 3D book for Selected work (Open / Close projects)
   project-viewer.js   full-screen 3D gallery that opens from the book
   keyboard3d.js       three.js keyboard in Play
   play-wall.js        Firestore "wall" of notes
@@ -63,17 +97,6 @@ assets/
   musics/             background music
   resume/             PDF and DOCX
 ```
-
-## Build for deploy
-
-```
-npm install       # once
-npm run build     # writes ./dist (your source files are not touched)
-```
-
-`build.mjs` bundles, minifies, obfuscates and base64-encodes the JS, minifies the CSS and HTML, and names the files by content hash (no sourcemaps).
-Cloudflare: build command `npm install && npm run build`, deploy command `npx wrangler deploy` (`wrangler.jsonc` points to `./dist`).
-Add `node_modules` and `dist` to `.gitignore`. If you add a `_headers` file with a Content-Security-Policy, `script-src` must allow `blob:` (the encoded modules load through a Blob URL).
 
 ## Editing
 
