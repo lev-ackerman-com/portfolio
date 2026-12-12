@@ -73,9 +73,9 @@ build.mjs             npm run build -> dist/ (minify, obfuscate, encode, hash)
 package.json
 css/
   style.css           theme variables at the top (:root), then all sections
-  intro.css           opening hallway screen
+  intro.css           opening screen
 js/
-  intro.js            hallway + door shader, "Open Portfolio" button
+  intro.js            "Open Portfolio" button, fade into the page
   script.js           theme toggle, name, starfield, logo, keyboard, motion, contact form, LINKS (GitHub / LinkedIn)
   work-book.js        the 3D book for Selected work (Open / Close projects)
   project-viewer.js   full-screen 3D gallery that opens from the book
